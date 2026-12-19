@@ -5,8 +5,8 @@ use alacritty_terminal::index::{Column, Line, Point, Side};
 use alacritty_terminal::selection::{Selection, SelectionType};
 use alacritty_terminal::term::{Config, Term};
 use alacritty_terminal::vte::ansi::{Processor, StdSyncHandler};
-use ntermcore::session::WindowSize;
-use ntermcore::snapshot;
+use guilttycore::session::WindowSize;
+use guilttycore::snapshot;
 
 fn feed(term: &mut Term<VoidListener>, bytes: &[u8]) {
     Processor::<StdSyncHandler>::new().advance(term, bytes);

@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.app.Activity
 import android.app.AlertDialog
@@ -199,7 +199,7 @@ class MainActivity : Activity() {
     /** Shown once after an internal error, so the user can send the details. */
     private fun showCrashReport(report: String) {
         AlertDialog.Builder(this)
-            .setTitle("nterm had an internal error last time")
+            .setTitle("guiltty had an internal error last time")
             .setMessage("You can copy the details and send them to the developer.\n\n" + report.take(600))
             .setPositiveButton("Copy details") { _, _ -> view.copyToClipboard(report, "Details copied") }
             .setNegativeButton("Close", null)

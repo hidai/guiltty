@@ -752,6 +752,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "guilttycore"
+version = "0.1.0"
+dependencies = [
+ "alacritty_terminal",
+ "android_logger",
+ "anyhow",
+ "jni",
+ "log",
+ "rand",
+ "russh",
+ "tokio",
+ "unicode-width",
+ "zeroize",
+]
+
+[[package]]
 name = "hermit-abi"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1023,22 +1039,6 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
-]
-
-[[package]]
-name = "ntermcore"
-version = "0.1.0"
-dependencies = [
- "alacritty_terminal",
- "android_logger",
- "anyhow",
- "jni",
- "log",
- "rand",
- "russh",
- "tokio",
- "unicode-width",
- "zeroize",
 ]
 
 [[package]]

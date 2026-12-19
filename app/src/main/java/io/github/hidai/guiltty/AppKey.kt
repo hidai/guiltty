@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.content.Context
 import android.os.Build
@@ -57,7 +57,7 @@ class AppKey(context: Context) {
     private fun ensure() {
         if (privateFile.exists() && publicFile.exists()) return
         dir.mkdirs()
-        val comment = "nterm@" + Build.MODEL.replace(Regex("\\s+"), "-")
+        val comment = "guiltty@" + Build.MODEL.replace(Regex("\\s+"), "-")
         val pem = Native.generateKey(comment)
         try {
             val public = Native.publicKey(pem)

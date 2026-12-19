@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -27,17 +27,17 @@ import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
-import com.example.nterm.Snapshot.CELL_BOLD
-import com.example.nterm.Snapshot.CELL_ITALIC
-import com.example.nterm.Snapshot.CELL_LEN
-import com.example.nterm.Snapshot.CELL_SPACER
-import com.example.nterm.Snapshot.CELL_STRIKE
-import com.example.nterm.Snapshot.CELL_UNDERLINE
-import com.example.nterm.Snapshot.CELL_WIDE
-import com.example.nterm.Snapshot.C_BG
-import com.example.nterm.Snapshot.C_FG
-import com.example.nterm.Snapshot.C_FLAGS
-import com.example.nterm.Snapshot.HEADER_LEN
+import io.github.hidai.guiltty.Snapshot.CELL_BOLD
+import io.github.hidai.guiltty.Snapshot.CELL_ITALIC
+import io.github.hidai.guiltty.Snapshot.CELL_LEN
+import io.github.hidai.guiltty.Snapshot.CELL_SPACER
+import io.github.hidai.guiltty.Snapshot.CELL_STRIKE
+import io.github.hidai.guiltty.Snapshot.CELL_UNDERLINE
+import io.github.hidai.guiltty.Snapshot.CELL_WIDE
+import io.github.hidai.guiltty.Snapshot.C_BG
+import io.github.hidai.guiltty.Snapshot.C_FG
+import io.github.hidai.guiltty.Snapshot.C_FLAGS
+import io.github.hidai.guiltty.Snapshot.HEADER_LEN
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt

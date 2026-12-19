@@ -11,12 +11,12 @@ val gitRev = providers.exec { commandLine("git", "describe", "--always", "--dirt
 val buildStamp = "$gitRev-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMdd.HHmm"))
 
 android {
-    namespace = "com.example.nterm"
+    namespace = "io.github.hidai.guiltty"
     compileSdk = 36
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "com.example.nterm"
+        applicationId = "io.github.hidai.guiltty"
         minSdk = 33
         targetSdk = 36
         versionCode = 1
@@ -49,7 +49,11 @@ val cargoBuild = tasks.register<Exec>("cargoBuild") {
     val out = layout.buildDirectory.dir("rustJniLibs").get().asFile
     workingDir = core
     val ndkDir = androidComponents.sdkComponents.ndkDirectory
-    doFirst { environment("ANDROID_NDK_HOME", ndkDir.get().asFile.absolutePath) }
+    doFirst {
+        // Remove libraries left from older builds, such as one with an old crate name.
+        out.deleteRecursively()
+        environment("ANDROID_NDK_HOME", ndkDir.get().asFile.absolutePath)
+    }
     commandLine(
         listOf("cargo", "ndk", "--platform", "33", "-o", out.absolutePath) +
             rustAbis.flatMap { listOf("-t", it) } +

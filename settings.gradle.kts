@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "nterm"
+rootProject.name = "guiltty"
 include(":app")

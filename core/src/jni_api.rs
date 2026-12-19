@@ -1,4 +1,4 @@
-//! JNI entry points, bound to `com.example.nterm.Native` (see `Native.kt`).
+//! JNI entry points, bound to `io.github.hidai.guiltty.Native` (see `Native.kt`).
 //!
 //! A session handle is a pointer to a boxed `Session`, passed to Kotlin as a `long`.
 //! Kotlin must call `destroy` exactly once and must not use the handle after that.
@@ -24,7 +24,7 @@ fn runtime() -> &'static Runtime {
     RT.get_or_init(|| {
         tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
-            .thread_name("ntermcore")
+            .thread_name("guilttycore")
             .enable_all()
             .build()
             .expect("failed to start tokio runtime")
@@ -49,7 +49,7 @@ unsafe fn session<'a>(h: jlong) -> &'a Session {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_connect<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_connect<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     host: JString<'c>,
@@ -89,7 +89,7 @@ fn pem_from_java(env: &Env, array: &JByteArray) -> jni::errors::Result<Option<Ze
 
 /// Returns a new Ed25519 private key in OpenSSH format.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_generateKey<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_generateKey<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     comment: JString<'c>,
@@ -102,7 +102,7 @@ pub extern "system" fn Java_com_example_nterm_Native_generateKey<'c>(
 
 /// Returns the `authorized_keys` line for a private key in OpenSSH format.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_publicKey<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_publicKey<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     private_key: JByteArray<'c>,
@@ -114,7 +114,7 @@ pub extern "system" fn Java_com_example_nterm_Native_publicKey<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_write<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_write<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -128,7 +128,7 @@ pub extern "system" fn Java_com_example_nterm_Native_write<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_resize<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_resize<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -144,7 +144,7 @@ pub extern "system" fn Java_com_example_nterm_Native_resize<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_scroll<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_scroll<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -158,7 +158,7 @@ pub extern "system" fn Java_com_example_nterm_Native_scroll<'c>(
 
 /// `kind`: 0 simple, 1 word, 2 line, 3 block.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_selectStart<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_selectStart<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -180,7 +180,7 @@ pub extern "system" fn Java_com_example_nterm_Native_selectStart<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_selectUpdate<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_selectUpdate<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -195,7 +195,7 @@ pub extern "system" fn Java_com_example_nterm_Native_selectUpdate<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_selectClear<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_selectClear<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -207,7 +207,7 @@ pub extern "system" fn Java_com_example_nterm_Native_selectClear<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_selectionText<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_selectionText<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -219,7 +219,7 @@ pub extern "system" fn Java_com_example_nterm_Native_selectionText<'c>(
 /// gets its first and last cells and whether it is an OSC 8 hyperlink:
 /// start col, start row, end col, end row, explicit (0 or 1).
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_linkAt<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_linkAt<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -240,7 +240,7 @@ pub extern "system" fn Java_com_example_nterm_Native_linkAt<'c>(
 /// Returns the length the snapshot needs. Copies it into `out` only if `out` is large enough,
 /// so the caller can grow its array and call again.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_snapshot<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_snapshot<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -262,7 +262,7 @@ pub extern "system" fn Java_com_example_nterm_Native_snapshot<'c>(
 
 /// Blocks up to `timeout_ms`. Returns `EVENT_*` bits from `session.rs`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_waitEvents<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_waitEvents<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -272,7 +272,7 @@ pub extern "system" fn Java_com_example_nterm_Native_waitEvents<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_title<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_title<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -282,7 +282,7 @@ pub extern "system" fn Java_com_example_nterm_Native_title<'c>(
 
 /// For example "ED25519 SHA256:abc...", for a public key line.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_fingerprint<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_fingerprint<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     public_key: JString<'c>,
@@ -295,7 +295,7 @@ pub extern "system" fn Java_com_example_nterm_Native_fingerprint<'c>(
 
 /// 0 before login, else an `AuthMethod` value.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_authMethod<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_authMethod<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -304,7 +304,7 @@ pub extern "system" fn Java_com_example_nterm_Native_authMethod<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_takeClipboard<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_takeClipboard<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -313,7 +313,7 @@ pub extern "system" fn Java_com_example_nterm_Native_takeClipboard<'c>(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_destroy<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_destroy<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     h: jlong,
@@ -327,7 +327,7 @@ pub extern "system" fn Java_com_example_nterm_Native_destroy<'c>(
 /// Starts logging, sets where a panic report is written, and installs the panic hook.
 /// Call once at start.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_example_nterm_Native_init<'c>(
+pub extern "system" fn Java_io_github_hidai_guiltty_Native_init<'c>(
     mut env: EnvUnowned<'c>,
     _this: JObject<'c>,
     crash_log: JString<'c>,
@@ -336,7 +336,7 @@ pub extern "system" fn Java_com_example_nterm_Native_init<'c>(
     android_logger::init_once(
         android_logger::Config::default()
             .with_max_level(log::LevelFilter::Info)
-            .with_tag("ntermcore"),
+            .with_tag("guilttycore"),
     );
     guard(&mut env, |env| {
         crate::crash::init(crash_log.try_to_string(env)?.into());

@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.os.Handler
 import android.os.Looper
@@ -47,7 +47,7 @@ class Session(
         private set
 
     init {
-        thread(name = "nterm-events", isDaemon = true) {
+        thread(name = "guiltty-events", isDaemon = true) {
             while (!released) {
                 val ev = Native.waitEvents(handle, 250)
                 if (released) break

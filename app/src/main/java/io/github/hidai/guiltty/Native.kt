@@ -1,9 +1,9 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 /** JNI bindings to the Rust core (core/src/jni_api.rs). Use through [Session]. */
 object Native {
     init {
-        System.loadLibrary("ntermcore")
+        System.loadLibrary("guilttycore")
     }
 
     // Must match EVENT_* in core/src/session.rs.

@@ -7,9 +7,9 @@ use std::time::{Duration, Instant};
 use russh::keys::decode_secret_key;
 use russh::server::{self, Auth, Msg, Server as _};
 use russh::{Channel, ChannelId, MethodKind, MethodSet, Pty};
-use ntermcore::keys;
-use ntermcore::session::{AuthMethod, ConnectParams, EVENT_CLIPBOARD, EVENT_CLOSED, Session};
-use ntermcore::snapshot::{C_FLAGS, CELL_LEN, CELL_SPACER, H_COLS, H_ROWS, HEADER_LEN};
+use guilttycore::keys;
+use guilttycore::session::{AuthMethod, ConnectParams, EVENT_CLIPBOARD, EVENT_CLOSED, Session};
+use guilttycore::snapshot::{C_FLAGS, CELL_LEN, CELL_SPACER, H_COLS, H_ROWS, HEADER_LEN};
 
 const PASSWORD: &str = "secret";
 
@@ -175,7 +175,7 @@ fn start_server(mode: AuthMode, authorized_key: Option<String>) -> u16 {
 
 /// A fresh known_hosts path for one test.
 fn known_hosts_path(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("ntermcore-test-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("guilttycore-test-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir.join("known_hosts")

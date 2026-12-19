@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.view.KeyCharacterMap
 import android.view.KeyEvent

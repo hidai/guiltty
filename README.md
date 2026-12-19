@@ -1,14 +1,14 @@
-# nterm
+# guiltty
 
 **The desktop Linux terminal, on Android.**
 
-nterm is a simple SSH terminal for Googlebook (Android laptop), made for a
+guiltty is a simple SSH terminal for Googlebook (Android laptop), made for a
 physical keyboard and a mouse or touchpad. It should feel like xterm or
 gnome-terminal: open it and you get a terminal ready for typing, and nothing
 else.
 
 > [!NOTE]
-> nterm is in early development. The basics work, but things may still change.
+> guiltty is in early development. The basics work, but things may still change.
 > There is no release yet.
 
 ## Features
@@ -52,7 +52,7 @@ layout, plugins, Telnet, serial or Mosh. See [Non-goals](docs/DESIGN.md#non-goal
 ## Usage
 
 On the first start, the hosts panel opens. Type `user@host[:port]` and press
-Enter to connect; the host is saved. Next time, nterm connects to the last
+Enter to connect; the host is saved. Next time, guiltty connects to the last
 host at once.
 
 Each tab is one connection. To connect to another host, or once more to the
@@ -136,5 +136,5 @@ More details are in [docs/DESIGN.md](docs/DESIGN.md).
 
 ## License
 
-No license has been chosen yet. The bundled Noto Sans Mono font is under the
+[MIT](LICENSE). The bundled Noto Sans Mono font is under the
 [SIL Open Font License](app/src/main/assets/fonts/NotoSansMono-OFL.txt).

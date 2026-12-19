@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 /**
  * One tab of a window: one connection to one host, for the whole life of the tab.

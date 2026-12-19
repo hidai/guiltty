@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.content.Context
 import android.os.Build
@@ -38,7 +38,7 @@ object CrashLog {
         val text = file.readText().trim()
         file.delete()
         if (text.isEmpty()) return null
-        return "nterm ${context.appVersion()}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), " +
+        return "guiltty ${context.appVersion()}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), " +
             "${Build.MANUFACTURER} ${Build.MODEL}\n\n$text"
     }
 }

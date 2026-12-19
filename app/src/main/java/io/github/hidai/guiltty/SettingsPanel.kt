@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 import android.content.Context
 import android.graphics.Typeface
@@ -78,7 +78,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface, private v
             ))
         }
         addView(withButton(key, button("Copy public key") { actions?.copyPublicKey() }), below(10))
-        addView(context.label("nterm ${context.appVersion()}", ui.onSurfaceVariant, 10f).apply { gravity = Gravity.END }, below(10))
+        addView(context.label("guiltty ${context.appVersion()}", ui.onSurfaceVariant, 10f).apply { gravity = Gravity.END }, below(10))
     }
 
     /** Shows the fingerprint of this device's key, which is read when the panel opens. */

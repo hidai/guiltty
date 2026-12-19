@@ -1,4 +1,4 @@
-package com.example.nterm
+package io.github.hidai.guiltty
 
 /** Layout of the snapshot buffer. Must match core/src/snapshot.rs. */
 object Snapshot {
