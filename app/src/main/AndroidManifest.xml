@@ -8,7 +8,7 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:label="@string/app_name"
-        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+        android:theme="@style/Theme.Nterm">
         <!-- Handle all config changes ourselves: window resize must not restart the activity. -->
         <activity
             android:name=".MainActivity"

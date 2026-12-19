@@ -11,7 +11,6 @@ import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.ScrollView
 import android.widget.TextView
 
@@ -21,7 +20,7 @@ import android.widget.TextView
  * about where to connect: this device's key and the settings are in the "⋮" menu.
  * Works with the keyboard: type to filter, Up / Down to choose, Enter to open, Esc to close.
  */
-class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayout(context) {
+class HostsPanel(context: Context, private val monospace: Typeface, private val ui: UiColors) : LinearLayout(context) {
 
     interface Actions {
         /** Opens [host] in a new tab. */
@@ -40,15 +39,15 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
 
     private val input = EditText(context).apply {
         hint = "user@host:port \u2014 new connection, or type to filter"
-        setHintTextColor(UiColors.DIM)
-        setTextColor(UiColors.TEXT)
+        setHintTextColor(ui.onSurfaceVariant)
+        setTextColor(ui.onSurface)
         typeface = monospace
         textSize = 14f
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
         imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_FULLSCREEN
-        background = context.rounded(UiColors.BACKGROUND, 6)
-        setPadding(context.dp(10), context.dp(8), context.dp(10), context.dp(8))
+        background = context.rounded(ui.surfaceContainerHighest, PILL_DP)
+        setPadding(context.dp(16), context.dp(9), context.dp(16), context.dp(9))
     }
 
     private val rows = LinearLayout(context).apply { orientation = VERTICAL }
@@ -57,16 +56,16 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
         "No saved hosts yet. Type user@host above and press Enter.\n\n" +
             "To log in with a key, first add this device's public key to ~/.ssh/authorized_keys " +
             "on the server: \u22EE (top right) \u2192 Copy public key.",
-        UiColors.DIM, 13f,
+        ui.onSurfaceVariant, 13f,
     ).apply {
         isSingleLine = false
         ellipsize = null
     }
 
     init {
-        panelStyle()
+        panelStyle(ui)
 
-        addView(withButton(input, "Connect") { submit() })
+        addView(withButton(input, context.button("Connect", ui, ButtonStyle.FILLED) { submit() }))
         addView(empty, below(10))
         addView(ScrollView(context).apply {
             isVerticalScrollBarEnabled = true
@@ -138,10 +137,7 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
 
     private fun highlight() {
         val typing = isNewConnection
-        for (i in 0 until rows.childCount) {
-            rows.getChildAt(i).background =
-                context.rounded(if (i == selected && !typing) UiColors.SELECTED else UiColors.PANEL, 6)
-        }
+        for (i in 0 until rows.childCount) rows.getChildAt(i).isActivated = i == selected && !typing
     }
 
     private fun move(delta: Int) {
@@ -166,26 +162,29 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
     private fun row(host: Host): View = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(context.dp(10), context.dp(6), context.dp(4), context.dp(6))
+        setPadding(context.dp(16), context.dp(6), context.dp(4), context.dp(6))
         isFocusable = true
+        // The chosen row (see highlight()) is activated.
+        background = context.ripple(ui, 12, stateDrawable(android.R.attr.state_activated, context.rounded(ui.secondaryContainer, 12)))
         setOnClickListener { actions?.open(host) }
         setOnContextClickListener { menu(this, host); true }
 
         addView(LinearLayout(context).apply {
             orientation = VERTICAL
-            addView(context.label(host.name, UiColors.TEXT, 14f, Typeface.DEFAULT_BOLD))
-            addView(context.label(host.address, UiColors.DIM, 12f, monospace))
+            addView(context.label(host.name, ui.onSurface, 14f, MEDIUM))
+            addView(context.label(host.address, ui.onSurfaceVariant, 12f, monospace))
         }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
 
         host.lastAuth?.let { auth ->
-            addView(context.label(auth, if (auth == "key") UiColors.ACCENT else UiColors.DIM, 12f).apply {
+            addView(context.label(auth, if (auth == "key") ui.primary else ui.onSurfaceVariant, 12f).apply {
                 setPadding(context.dp(8), 0, context.dp(8), 0)
             })
         }
         val more = TextView(context).apply {
             text = "\u22EF"
             textSize = 18f
-            setTextColor(UiColors.DIM)
+            setTextColor(ui.onSurfaceVariant)
+            background = context.ripple(ui, PILL_DP)
             gravity = Gravity.CENTER
             contentDescription = "More for ${host.name}"
             isFocusable = true
@@ -195,11 +194,10 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
     }
 
     private fun menu(anchor: View, host: Host) {
-        PopupMenu(context, anchor).apply {
-            menu.add("Edit\u2026").setOnMenuItemClickListener { actions?.edit(host); true }
-            menu.add("Forget host key\u2026").setOnMenuItemClickListener { actions?.forgetHostKey(host); true }
-            menu.add("Delete\u2026").setOnMenuItemClickListener { actions?.delete(host); true }
-            show()
-        }
+        UiMenu(context, ui)
+            .add("Edit\u2026") { actions?.edit(host) }
+            .add("Forget host key\u2026") { actions?.forgetHostKey(host) }
+            .add("Delete\u2026") { actions?.delete(host) }
+            .show(anchor)
     }
 }

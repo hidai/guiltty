@@ -1,13 +1,10 @@
 package com.example.nterm
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
-import android.graphics.drawable.Drawable
-import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -25,7 +22,7 @@ import android.widget.TextView
  * In desktop windowing it is drawn inside the system caption bar, next to the system
  * buttons, so the terminal does not lose any space.
  */
-class HeaderBar(context: Context) : ViewGroup(context) {
+class HeaderBar(context: Context, private val ui: UiColors) : ViewGroup(context) {
 
     /** A tab as the header shows it. [tooltip]: the address and whether it is connected. */
     data class TabItem(val label: String, val tooltip: String, val disconnected: Boolean)
@@ -53,11 +50,11 @@ class HeaderBar(context: Context) : ViewGroup(context) {
         text = "+"
         textSize = 18f
         gravity = Gravity.CENTER
-        setTextColor(windowFocusColors(UiColors.HEADER_DIM, UiColors.HEADER_FAINT))
+        setTextColor(windowFocusColors(ui.onSurfaceVariant, ui.faint))
         contentDescription = "New tab"
         tooltipText = "New tab (Ctrl+Shift+T)"
         isFocusable = true
-        background = ripple(null)
+        background = ripple()
         setOnClickListener { onNewTab?.invoke() }
     }
 
@@ -65,12 +62,12 @@ class HeaderBar(context: Context) : ViewGroup(context) {
         contentDescription = "Menu"
         tooltipText = "Menu"
         isFocusable = true
-        background = ripple(null)
+        background = ripple()
         setOnClickListener { onMenu?.invoke(this) }
     }
 
     init {
-        setBackgroundColor(UiColors.HEADER)
+        setBackgroundColor(ui.surfaceContainer)
         addView(scroll)
         addView(newTab)
         addView(menu)
@@ -161,7 +158,7 @@ class HeaderBar(context: Context) : ViewGroup(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
         override fun onDraw(canvas: Canvas) {
-            paint.color = if (hasWindowFocus()) UiColors.HEADER_TEXT else UiColors.HEADER_FAINT
+            paint.color = if (hasWindowFocus()) ui.onSurfaceVariant else ui.faint
             val r = context.dp(2).toFloat() * 0.9f
             val gap = context.dp(5).toFloat()
             val cx = width / 2f
@@ -177,10 +174,11 @@ class HeaderBar(context: Context) : ViewGroup(context) {
 
     /**
      * One tab: its label and a close button. Middle click closes it too, like in a browser.
-     * The active tab is light, with a bar under it; others are divided by thin lines.
+     * The active tab is a pill in the secondary container color (grey in a window without
+     * focus); others are divided by thin lines.
      */
     private inner class TabView(private val index: Int) : LinearLayout(context) {
-        private val text = context.label("", UiColors.HEADER_DIM, 12f).apply {
+        private val text = context.label("", ui.onSurfaceVariant, 12f).apply {
             gravity = Gravity.CENTER_VERTICAL
             isSingleLine = true
         }
@@ -190,8 +188,8 @@ class HeaderBar(context: Context) : ViewGroup(context) {
             gravity = Gravity.CENTER
             contentDescription = "Close tab"
             tooltipText = "Close tab (Ctrl+Shift+W)"
-            setTextColor(windowFocusColors(UiColors.HEADER_DIM, UiColors.HEADER_FAINT))
-            background = ripple(null)
+            setTextColor(windowFocusColors(ui.onSurfaceVariant, ui.faint))
+            background = ripple()
             setOnClickListener { onTabClose?.invoke(index) }
         }
         private val paint = Paint()
@@ -218,32 +216,31 @@ class HeaderBar(context: Context) : ViewGroup(context) {
 
         fun bind(item: TabItem, active: Boolean, divider: Boolean) {
             if (item == this.item && active == this.active && divider == this.divider) return
+            // The look depends only on these two; a new title alone keeps it.
+            val restyle = this.item?.disconnected != item.disconnected || active != this.active || this.item == null
             this.item = item
             this.active = active
             this.divider = divider
             text.text = item.label
             tooltipText = item.tooltip.ifEmpty { null }
-            val color = when {
-                item.disconnected -> UiColors.HEADER_FAINT
-                active -> UiColors.HEADER_TEXT
-                else -> UiColors.HEADER_DIM
+            if (restyle) {
+                val color = when {
+                    item.disconnected -> ui.faint
+                    active -> ui.onSecondaryContainer
+                    else -> ui.onSurfaceVariant
+                }
+                text.setTextColor(windowFocusColors(color, ui.faint))
+                text.typeface = Typeface.create(if (active) MEDIUM else Typeface.DEFAULT, if (item.disconnected) Typeface.ITALIC else Typeface.NORMAL)
+                background = if (active) activeBackground() else ripple()
+                isSelected = active
             }
-            text.setTextColor(windowFocusColors(color, UiColors.HEADER_FAINT))
-            text.setTypeface(null, (if (active) Typeface.BOLD else Typeface.NORMAL) or (if (item.disconnected) Typeface.ITALIC else 0))
-            background = ripple(if (active) UiColors.HEADER_TAB_ACTIVE else null)
-            isSelected = active
             invalidate()
         }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            if (active) {
-                paint.color = if (hasWindowFocus()) UiColors.ACCENT else UiColors.HEADER_FAINT
-                val bar = context.dp(2).toFloat()
-                val inset = context.dp(8).toFloat()
-                canvas.drawRoundRect(inset, height - bar, width - inset, height.toFloat(), bar / 2, bar / 2, paint)
-            } else if (divider) {
-                paint.color = UiColors.HEADER_DIVIDER
+            if (divider) {
+                paint.color = ui.outlineVariant
                 val h = context.dp(14).toFloat()
                 val x = width - context.dp(1).toFloat()
                 canvas.drawRect(x, (height - h) / 2, width.toFloat(), (height + h) / 2, paint)
@@ -256,16 +253,17 @@ class HeaderBar(context: Context) : ViewGroup(context) {
         }
     }
 
-    /** A pressed effect over [color], or over nothing. */
-    private fun ripple(color: Int?): Drawable = RippleDrawable(
-        ColorStateList.valueOf(UiColors.HEADER_PRESSED),
-        color?.let { context.rounded(it, 6) },
-        context.rounded(UiColors.HEADER_PRESSED, 6),
-    )
+    private fun ripple() = context.ripple(ui, PILL_DP)
 
-    private fun windowFocusColors(focused: Int, unfocused: Int) = ColorStateList(
-        arrayOf(intArrayOf(android.R.attr.state_window_focused), intArrayOf()),
-        intArrayOf(focused, unfocused),
+    /** The active tab: tinted while the window has focus, grey without it. */
+    private fun activeBackground() = context.ripple(
+        ui,
+        PILL_DP,
+        stateDrawable(
+            android.R.attr.state_window_focused,
+            context.rounded(ui.secondaryContainer, PILL_DP),
+            context.rounded(ui.surfaceContainerHighest, PILL_DP),
+        ),
     )
 
     private companion object {

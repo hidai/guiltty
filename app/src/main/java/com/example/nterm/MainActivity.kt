@@ -3,6 +3,7 @@ package com.example.nterm
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
@@ -14,7 +15,6 @@ import android.view.WindowInsetsController
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.PopupMenu
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -33,6 +33,10 @@ class MainActivity : Activity() {
     private lateinit var settingsPanel: SettingsPanel
     private lateinit var scrim: View
     private lateinit var root: FrameLayout
+    private lateinit var column: LinearLayout
+
+    /** The system's colors for the header, the panels and the menus. */
+    private lateinit var ui: UiColors
 
     private val app get() = application as App
 
@@ -61,14 +65,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // The header is light, so the system draws dark caption buttons and status bar icons.
-        // From API 35, our header is drawn inside the caption bar; the system keeps its own buttons on top.
-        val appearance = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            if (Build.VERSION.SDK_INT >= 35) WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND else 0
+        ui = UiColors.of(this)
         // Touch decorView first: on API 33, insetsController throws if the decor view does not exist yet.
-        window.decorView.setBackgroundColor(UiColors.BACKGROUND)
-        window.insetsController?.setSystemBarsAppearance(appearance, appearance)
+        window.decorView.setBackgroundColor(TerminalColors.BACKGROUND)
+        applyBarsAppearance()
         // Edge to edge on every API level, as API 35 does by itself. Without this, on API 33 the
         // decor view takes the insets, applyInsets() never runs, and the panels cover the header.
         // Deprecated from API 35 only because it is always false there.
@@ -76,10 +76,6 @@ class MainActivity : Activity() {
         window.setDecorFitsSystemWindows(false)
 
         view = TerminalView(this)
-        val mono = view.regularTypeface
-        header = HeaderBar(this)
-        panel = HostsPanel(this, mono)
-        settingsPanel = SettingsPanel(this, mono)
         scrim = View(this)
 
         view.onHostsRequest = { openPanel() }
@@ -91,28 +87,18 @@ class MainActivity : Activity() {
         view.onGridSizeChanged = { cols, rows, cellW, cellH ->
             for (tab in tabs) tab.session?.resize(cols, rows, cellW, cellH)
         }
-        header.onNewTab = { if (openPanelView != null) closePanel() else openPanel() }
-        header.onMenu = { anchor -> showMenu(anchor) }
-        header.onTabSelect = { i -> tabs.getOrNull(i)?.let { selectTab(it) } }
-        header.onTabClose = { i -> tabs.getOrNull(i)?.let { closeTab(it) } }
-        panel.actions = panelActions
-        settingsPanel.actions = settingsActions
         scrim.setOnClickListener { closePanel() }
-        panels.forEach { it.visibility = View.GONE }
         scrim.visibility = View.GONE
 
-        val column = LinearLayout(this).apply {
+        column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(HEADER_HEIGHT_DP)))
             addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         root = FrameLayout(this).apply {
             addView(column)
             addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-            for (p in panels) {
-                addView(p, FrameLayout.LayoutParams(dp(PANEL_WIDTH_DP), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
-            }
         }
+        installChrome()
         root.setOnApplyWindowInsetsListener { _, insets ->
             applyInsets(insets)
             WindowInsets.CONSUMED
@@ -125,6 +111,55 @@ class MainActivity : Activity() {
         onSettingsChanged()
         startTabs(savedInstanceState)
         CrashLog.take(this)?.let { showCrashReport(it) }
+    }
+
+    /** The header (above the terminal) and the panels (above the scrim), in the colors of [ui]. Replaces the old ones. */
+    private fun installChrome() {
+        if (::header.isInitialized) {
+            column.removeView(header)
+            panels.forEach { root.removeView(it) }
+        }
+        val mono = view.regularTypeface
+        header = HeaderBar(this, ui).apply {
+            onNewTab = { if (openPanelView != null) closePanel() else openPanel() }
+            onMenu = { anchor -> showMenu(anchor) }
+            onTabSelect = { i -> tabs.getOrNull(i)?.let { selectTab(it) } }
+            onTabClose = { i -> tabs.getOrNull(i)?.let { closeTab(it) } }
+        }
+        panel = HostsPanel(this, mono, ui).apply { actions = panelActions }
+        settingsPanel = SettingsPanel(this, mono, ui).apply { actions = settingsActions }
+        column.addView(header, 0, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(HEADER_HEIGHT_DP)))
+        for (p in panels) {
+            p.visibility = View.GONE
+            root.addView(p, FrameLayout.LayoutParams(dp(PANEL_WIDTH_DP), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
+        }
+    }
+
+    /**
+     * Light caption buttons and status bar icons on a dark header, dark ones on a light header.
+     * From API 35, our header is drawn inside the caption bar; the system keeps its own buttons on top.
+     */
+    private fun applyBarsAppearance() {
+        val light = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS or WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+        val transparent = if (Build.VERSION.SDK_INT >= 35) WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND else 0
+        window.insetsController?.setSystemBarsAppearance((if (ui.dark) 0 else light) or transparent, light or transparent)
+    }
+
+    /**
+     * The activity handles uiMode itself, so that the sessions live on. When the system
+     * colors change (dark theme on or off), make the header and the panels again in the new ones.
+     */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val next = UiColors.of(this)
+        if (next == ui) return
+        ui = next
+        closePanel()
+        applyBarsAppearance()
+        installChrome()
+        onSettingsChanged()
+        render()
+        root.requestApplyInsets()
     }
 
     /**
@@ -280,7 +315,7 @@ class MainActivity : Activity() {
 
     // ---- Panels --------------------------------------------------------------------------
 
-    private val panels by lazy { listOf<View>(panel, settingsPanel) }
+    private val panels: List<View> get() = listOf(panel, settingsPanel)
 
     /** The open panel, hosts or settings. Only one is open at a time. */
     private val openPanelView: View? get() = panels.find { it.visibility == View.VISIBLE }
@@ -321,12 +356,11 @@ class MainActivity : Activity() {
     /** The "⋮" menu: what is about the app, not about one host. */
     private fun showMenu(anchor: View) {
         closePanel()
-        PopupMenu(this, anchor, Gravity.END).apply {
-            menu.add("New window").setOnMenuItemClickListener { openNewWindow(); true }
-            menu.add("Copy public key").setOnMenuItemClickListener { copyPublicKey(); true }
-            menu.add("Settings\u2026").setOnMenuItemClickListener { openSettings(); true }
-            show()
-        }
+        UiMenu(this, ui)
+            .add("New window") { openNewWindow() }
+            .add("Copy public key") { copyPublicKey() }
+            .add("Settings\u2026") { openSettings() }
+            .show(anchor)
     }
 
     /** Copies this device's public key, to add it to authorized_keys on a server. */

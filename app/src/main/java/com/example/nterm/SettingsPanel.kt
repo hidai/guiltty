@@ -16,7 +16,7 @@ import java.util.Locale
  * Below the settings: this device's SSH key and the app version.
  * Keys: + / - / 0 change the font size, Esc closes.
  */
-class SettingsPanel(context: Context, private val monospace: Typeface) : LinearLayout(context) {
+class SettingsPanel(context: Context, private val monospace: Typeface, private val ui: UiColors) : LinearLayout(context) {
 
     interface Actions {
         fun change(settings: Settings)
@@ -31,16 +31,16 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
     private val fontSize: TextView
     private val lineSpacing: TextView
     private val copyOnSelect: Button
-    private val keyFingerprint = context.label("", UiColors.DIM, 12f, monospace)
+    private val keyFingerprint = context.label("", ui.onSurfaceVariant, 12f, monospace)
 
     init {
-        panelStyle()
+        panelStyle(ui)
         // The panel takes the keys itself, so they work before Tab moves to a button.
         isFocusable = true
         isFocusableInTouchMode = true
         defaultFocusHighlightEnabled = false
 
-        addView(context.label("Settings", UiColors.TEXT, 15f, Typeface.DEFAULT_BOLD))
+        addView(context.label("Settings", ui.onSurface, 16f, MEDIUM))
 
         fontSize = addStepperRow(
             "Font size",
@@ -50,7 +50,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
         )
         addView(context.label(
             "Ctrl+= and Ctrl+- change the size in one window only. Ctrl+0 goes back to this size.",
-            UiColors.DIM, 12f,
+            ui.onSurfaceVariant, 12f,
         ))
         lineSpacing = addStepperRow(
             "Line spacing",
@@ -63,22 +63,22 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
         }
         addView(context.label(
             "Text selected with the mouse goes to the clipboard at once.",
-            UiColors.DIM, 12f,
+            ui.onSurfaceVariant, 12f,
         ))
 
-        addView(View(context).apply { setBackgroundColor(UiColors.SELECTED) }, below(14, height = context.dp(1)))
+        addView(View(context).apply { setBackgroundColor(ui.outlineVariant) }, below(14, height = context.dp(1)))
         val key = LinearLayout(context).apply {
             orientation = VERTICAL
-            addView(context.label("SSH key for this device", UiColors.TEXT, 14f))
+            addView(context.label("SSH key for this device", ui.onSurface, 14f))
             addView(keyFingerprint)
             addView(context.label(
                 "Add it to ~/.ssh/authorized_keys on a server to log in without a password. " +
                     "Hosts that do not have it ask for a password.",
-                UiColors.DIM, 12f,
+                ui.onSurfaceVariant, 12f,
             ))
         }
-        addView(withButton(key, "Copy public key") { actions?.copyPublicKey() }, below(10))
-        addView(context.label("nterm ${context.appVersion()}", UiColors.DIM, 10f).apply { gravity = Gravity.END }, below(10))
+        addView(withButton(key, button("Copy public key") { actions?.copyPublicKey() }), below(10))
+        addView(context.label("nterm ${context.appVersion()}", ui.onSurfaceVariant, 10f).apply { gravity = Gravity.END }, below(10))
     }
 
     /** Shows the fingerprint of this device's key, which is read when the panel opens. */
@@ -101,7 +101,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
         reset: () -> Unit,
     ): TextView {
         val what = name.lowercase()
-        val value = context.label("", UiColors.TEXT, 14f, monospace).apply {
+        val value = context.label("", ui.onSurface, 14f, monospace).apply {
             gravity = Gravity.CENTER
         }
         // Buttons are never disabled: a disabled button loses focus to the terminal behind.
@@ -121,7 +121,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
         val row = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(context.label(name, UiColors.TEXT, 14f), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            addView(context.label(name, ui.onSurface, 14f), LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             controls()
         }
         addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
@@ -135,6 +135,8 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
         fontSize.text = settings.fontSize.toString()
         lineSpacing.text = String.format(Locale.ROOT, "%.2f", settings.lineSpacing / 100f)
         copyOnSelect.text = if (settings.copyOnSelect) "On" else "Off"
+        // On is filled, like the main action of a panel; Off is tonal.
+        copyOnSelect.setButtonColors(ui, if (settings.copyOnSelect) ButtonStyle.FILLED else ButtonStyle.TONAL)
         copyOnSelect.contentDescription = "Copy on select: ${copyOnSelect.text}"
     }
 
@@ -160,7 +162,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
         return super.dispatchKeyEvent(event)
     }
 
-    private fun button(text: String, onClick: () -> Unit) = context.button(text, onClick).apply {
+    private fun button(text: String, onClick: () -> Unit) = context.button(text, ui, onClick = onClick).apply {
         minWidth = context.dp(48)
         minimumWidth = context.dp(48)
     }

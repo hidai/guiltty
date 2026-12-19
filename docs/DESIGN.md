@@ -198,7 +198,7 @@ graphics), ligatures.
   in the app.
 - **Start-up**: opening the app opens a tab on the last host at once. On the
   first start, the hosts panel is open.
-- **Hosts panel** (GUI, terminal colors): the drop-down of "+" in the window
+- **Hosts panel** (GUI, system colors): the drop-down of "+" in the window
   header (see Tabs). A field for `user@host[:port]` (opens it in a new tab
   and saves the host), the saved hosts (type to filter, Up / Down, Enter),
   and a menu per host: edit, forget host key, delete. It is only about where
@@ -207,9 +207,16 @@ graphics), ligatures.
   next to the system buttons, so the terminal keeps all its space. It shows
   the tabs, "+" and, at the right end, "⋮" (like the Googlebook Terminal).
   "⋮" opens a small menu for what is about the app, not one host: New
-  window, Copy public key, Settings…. It is light, like the system caption
-  bar of other apps. In a window without keyboard focus the header text is
-  grey and the cursor is a hollow box.
+  window, Copy public key, Settings…. In a window without keyboard focus the
+  header text is grey and the cursor is a hollow box.
+- **System colors for the app's own UI**: the header, the panels and the
+  menus use the system's Material 3 colors (wallpaper colors, light or dark
+  as the system), so the header looks like the caption bar of other apps.
+  The terminal keeps its own colors: the UI is the frame, the terminal is the
+  content. The menus are drawn by the app, in the same colors as the panels,
+  because the look of the system's menus is not the same on every device.
+  A change of the dark theme redraws the header and the panels at once; the
+  sessions stay connected.
 - **The device key is one click away**: "⋮" → Copy public key. The settings
   panel shows "SSH key for this device" with its fingerprint and a "Copy
   public key" button. While there are no saved hosts, the hosts panel says

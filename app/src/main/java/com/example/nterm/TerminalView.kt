@@ -19,7 +19,6 @@ import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.SparseBooleanArray
 import android.util.TypedValue
-import android.view.ContextMenu
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.PointerIcon
@@ -713,24 +712,18 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
 
     fun pastePrimary() = pasteText(primarySelection)
 
-    // The link where the context menu was opened.
-    private var menuLink: Link? = null
-
     fun showContextMenuAt(x: Float, y: Float) {
-        menuLink = linkAt(cellAt(x, y))
-        showContextMenu(x, y)
-    }
-
-    override fun onCreateContextMenu(menu: ContextMenu) {
-        menuLink?.let { link ->
-            menuLink = null
-            menu.add("Open link").setOnMenuItemClickListener { openLink(link.uri); true }
-            menu.add("Copy link").setOnMenuItemClickListener { copyToClipboard(link.uri); true }
+        // The system's colors, like the header and the panels.
+        val menu = UiMenu(context, UiColors.of(context))
+        linkAt(cellAt(x, y))?.let { link ->
+            menu.add("Open link") { openLink(link.uri) }
+            menu.add("Copy link") { copyToClipboard(link.uri) }
         }
         val hasSelection = session?.selectionText().orEmpty().isNotEmpty()
-        menu.add("Copy").setEnabled(hasSelection).setOnMenuItemClickListener { copySelection(); true }
-        menu.add("Paste").setOnMenuItemClickListener { paste(); true }
-        menu.add("Settings\u2026").setOnMenuItemClickListener { onSettingsRequest?.invoke(); true }
+        menu.add("Copy", enabled = hasSelection) { copySelection() }
+        menu.add("Paste") { paste() }
+        menu.add("Settings\u2026") { onSettingsRequest?.invoke() }
+        menu.showAt(this, x, y)
     }
 
     override fun performClick(): Boolean = super.performClick()
@@ -751,8 +744,8 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
         private const val NOTICE_MS = 1200L
         private const val NOTICE_FADE_MS = 300L
 
-        private const val DEFAULT_FG = UiColors.TEXT
-        private const val DEFAULT_BG = UiColors.BACKGROUND
+        private const val DEFAULT_FG = TerminalColors.TEXT
+        private const val DEFAULT_BG = TerminalColors.BACKGROUND
 
         /** Cells used by a character in the preedit: 2 for East Asian Wide and Fullwidth. */
         private fun cellsOf(cp: Int): Int =
