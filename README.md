@@ -86,8 +86,12 @@ reconnect, and tmux keeps your work.
 
 ## Build
 
-Tools are managed with [mise](https://mise.jdx.dev) (`mise.toml`) and rustup
-(`core/rust-toolchain.toml`).
+Tools, including Rust, are managed with [mise](https://mise.jdx.dev)
+(`mise.toml`). Keep the Rust version and targets there the same as in
+`core/rust-toolchain.toml`.
+
+A C compiler and linker are also needed to build `cargo-ndk` and run the Rust
+tests. On Debian: `sudo apt install build-essential`.
 
 ```sh
 mise install
