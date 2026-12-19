@@ -3,6 +3,7 @@ package com.example.nterm
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Rect
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
@@ -13,12 +14,17 @@ import android.view.WindowInsetsController
 import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import kotlin.math.max
 
-/** One window with one session. More windows are more instances of this activity. */
+/**
+ * One window with its tabs. A tab is one connection to one host for its whole life: a host
+ * chosen in the hosts panel always opens in a new tab. More windows are more instances of
+ * this activity. See "Tabs" in docs/DESIGN.md.
+ */
 class MainActivity : Activity() {
 
     private lateinit var view: TerminalView
@@ -26,16 +32,21 @@ class MainActivity : Activity() {
     private lateinit var panel: HostsPanel
     private lateinit var settingsPanel: SettingsPanel
     private lateinit var scrim: View
+    private lateinit var root: FrameLayout
 
     private val app get() = application as App
 
-    private var session: Session? = null
-    private var current: Host? = null
+    private val tabs = mutableListOf<Tab>()
+
+    /** The tab shown; null only in a window without tabs. Read on the event threads too. */
+    @Volatile
+    private var active: Tab? = null
 
     /** Runs after any window, this one too, changed the hosts. */
     private val onHostsChanged: () -> Unit = {
-        current = current?.let { app.store.get(it.id) ?: it }
-        updateHeader()
+        // A deleted host stays in its open tabs.
+        for (tab in tabs) tab.host = app.store.get(tab.host.id) ?: tab.host
+        render()
         if (openPanelView === panel) panel.update(app.store.hosts)
     }
 
@@ -66,16 +77,24 @@ class MainActivity : Activity() {
 
         view = TerminalView(this)
         val mono = view.regularTypeface
-        header = HeaderBar(this, mono)
+        header = HeaderBar(this)
         panel = HostsPanel(this, mono)
         settingsPanel = SettingsPanel(this, mono)
         scrim = View(this)
 
         view.onHostsRequest = { openPanel() }
-        view.onReconnectRequest = { current?.let { connect(it) } ?: openPanel() }
+        view.onReconnectRequest = { active?.let { connect(it) } ?: openPanel() }
         view.onNewWindowRequest = { openNewWindow() }
+        view.onCloseTabRequest = { active?.let { closeTab(it) } ?: finishAndRemoveTask() }
+        view.onSwitchTabRequest = { delta -> switchTab(delta) }
         view.onSettingsRequest = { openSettings() }
-        header.onHostButton = { if (openPanelView != null) closePanel() else openPanel() }
+        view.onGridSizeChanged = { cols, rows, cellW, cellH ->
+            for (tab in tabs) tab.session?.resize(cols, rows, cellW, cellH)
+        }
+        header.onNewTab = { if (openPanelView != null) closePanel() else openPanel() }
+        header.onMenu = { anchor -> showMenu(anchor) }
+        header.onTabSelect = { i -> tabs.getOrNull(i)?.let { selectTab(it) } }
+        header.onTabClose = { i -> tabs.getOrNull(i)?.let { closeTab(it) } }
         panel.actions = panelActions
         settingsPanel.actions = settingsActions
         scrim.setOnClickListener { closePanel() }
@@ -87,15 +106,15 @@ class MainActivity : Activity() {
             addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(HEADER_HEIGHT_DP)))
             addView(view, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         }
-        val root = FrameLayout(this).apply {
+        root = FrameLayout(this).apply {
             addView(column)
             addView(scrim, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             for (p in panels) {
                 addView(p, FrameLayout.LayoutParams(dp(PANEL_WIDTH_DP), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP or Gravity.START))
             }
         }
-        root.setOnApplyWindowInsetsListener { v, insets ->
-            applyInsets(v, insets)
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            applyInsets(insets)
             WindowInsets.CONSUMED
         }
         setContentView(root)
@@ -104,23 +123,35 @@ class MainActivity : Activity() {
         app.store.addListener(onHostsChanged)
         app.settings.addListener(onSettingsChanged)
         onSettingsChanged()
-        val start = startHost(savedInstanceState)
-        if (start != null) connect(start) else view.post { openPanel() }
+        startTabs(savedInstanceState)
         CrashLog.take(this)?.let { showCrashReport(it) }
     }
 
     /**
-     * After Android recreated this window: the host it was connected to. In the only window:
-     * the last used host. In another window: none, so the user picks one.
+     * After Android recreated this window: the tabs it had, connected again. In the only
+     * window: a tab on the last used host. In another window, or on the first start: no tab,
+     * and the hosts panel is open.
      */
-    private fun startHost(state: Bundle?): Host? {
-        if (state != null) return state.getString(STATE_HOST_ID)?.let { app.store.get(it) }
-        return if (app.windows == 1) app.store.last() else null
+    private fun startTabs(state: Bundle?) {
+        val hosts = state?.getStringArrayList(STATE_TAB_HOSTS)?.mapNotNull { app.store.get(it) }
+            ?: listOfNotNull(if (app.windows == 1) app.store.last() else null)
+        hosts.mapTo(tabs) { Tab(it) }
+        val first = tabs.getOrNull(state?.getInt(STATE_ACTIVE_TAB) ?: 0) ?: tabs.firstOrNull()
+        // Read the key once for all tabs. Only the shown tab counts as a use of its host.
+        val key = app.appKey.privateKey()
+        try {
+            for (tab in tabs) connect(tab, key, markUsed = tab === first)
+        } finally {
+            key?.fill(0)
+        }
+        selectTab(first)
+        if (tabs.isEmpty()) view.post { openPanel() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putString(STATE_HOST_ID, current?.id)
+        outState.putStringArrayList(STATE_TAB_HOSTS, ArrayList(tabs.map { it.host.id }))
+        outState.putInt(STATE_ACTIVE_TAB, tabs.indexOf(active))
     }
 
     private fun openNewWindow() {
@@ -144,15 +175,55 @@ class MainActivity : Activity() {
         app.store.removeListener(onHostsChanged)
         app.settings.removeListener(onSettingsChanged)
         app.windows--
-        session?.release()
+        tabs.forEach { it.release() }
         super.onDestroy()
+    }
+
+    // ---- Tabs ----------------------------------------------------------------------------
+
+    /** Opens [host] in a new tab at the end, and shows it. */
+    private fun openTab(host: Host) {
+        closePanel()
+        val tab = Tab(host)
+        tabs.add(tab)
+        connect(tab)
+        selectTab(tab)
+    }
+
+    /** Shows [tab]; null in a window without tabs. */
+    private fun selectTab(tab: Tab?) {
+        if (tab !== active) {
+            view.cancelComposition()
+            active = tab
+        }
+        render()
+        view.requestFocus()
+    }
+
+    private fun switchTab(delta: Int) {
+        if (tabs.isEmpty()) return
+        selectTab(tabs[Math.floorMod(tabs.indexOf(active) + delta, tabs.size)])
+    }
+
+    /** Closing the last tab closes the window, like gnome-terminal. */
+    private fun closeTab(tab: Tab) {
+        val i = tabs.indexOf(tab)
+        if (i < 0) return
+        tab.release()
+        tabs.removeAt(i)
+        if (tabs.isEmpty()) {
+            view.session = null
+            finishAndRemoveTask()
+            return
+        }
+        if (tab === active) selectTab(tabs[i.coerceAtMost(tabs.size - 1)]) else render()
     }
 
     /**
      * In desktop windowing the header goes into the caption bar, between the system
      * elements. Without a caption bar (full screen) the header gets its own row.
      */
-    private fun applyInsets(root: View, insets: WindowInsets) {
+    private fun applyInsets(insets: WindowInsets) {
         val caption = insets.getInsets(WindowInsets.Type.captionBar())
         val bars = insets.getInsets(WindowInsets.Type.systemBars())
         val ime = insets.getInsets(WindowInsets.Type.ime())
@@ -175,13 +246,34 @@ class MainActivity : Activity() {
         header.setReserved(bars.left + reservedLeft, bars.right + reservedRight, headerTop)
         view.setPadding(bars.left, 0, bars.right, bottom)
 
+        panelArea = Rect(bars.left + reservedLeft, headerHeight, bars.right + reservedRight, bottom)
+        placePanels()
+    }
+
+    /** Space the panels must keep free: left and right insets, the header, the bottom inset. */
+    private var panelArea = Rect()
+
+    /**
+     * The hosts panel drops down from "+" in the header, the settings panel from "⋮" at the
+     * right end. Both stay inside the window.
+     */
+    private fun placePanels() {
         val margin = dp(8)
+        val area = panelArea
+        val width = if (root.width > 0) {
+            minOf(dp(PANEL_WIDTH_DP), max(0, root.width - area.left - area.right - 2 * margin))
+        } else {
+            dp(PANEL_WIDTH_DP)
+        }
+        val minLeft = area.left + margin
+        val maxLeft = max(minLeft, root.width - area.right - margin - width)
         for (p in panels) {
+            val left = header.left + if (p === panel) header.newTabLeft else header.menuRight - width
             p.layoutParams = (p.layoutParams as FrameLayout.LayoutParams).apply {
-                topMargin = headerHeight
-                marginStart = bars.left + reservedLeft + margin
-                bottomMargin = bottom + margin
-                width = if (root.width > 0) minOf(dp(PANEL_WIDTH_DP), max(0, root.width - marginStart - margin)) else dp(PANEL_WIDTH_DP)
+                topMargin = area.top
+                marginStart = left.coerceIn(minLeft, maxLeft)
+                bottomMargin = area.bottom + margin
+                this.width = width
             }
         }
     }
@@ -197,6 +289,7 @@ class MainActivity : Activity() {
     private val closePanelOnBack = OnBackInvokedCallback { closePanel() }
 
     private fun showPanel(p: View) {
+        placePanels()
         val previous = openPanelView
         previous?.visibility = View.GONE
         p.visibility = View.VISIBLE
@@ -208,10 +301,11 @@ class MainActivity : Activity() {
 
     private fun openPanel() {
         showPanel(panel)
-        panel.show(app.store.hosts, app.appKey.fingerprint())
+        panel.show(app.store.hosts, active?.host)
     }
 
     private fun openSettings() {
+        settingsPanel.showKey(app.appKey.fingerprint())
         showPanel(settingsPanel)
         settingsPanel.requestFocus()
     }
@@ -224,14 +318,32 @@ class MainActivity : Activity() {
         view.requestFocus()
     }
 
+    /** The "⋮" menu: what is about the app, not about one host. */
+    private fun showMenu(anchor: View) {
+        closePanel()
+        PopupMenu(this, anchor, Gravity.END).apply {
+            menu.add("New window").setOnMenuItemClickListener { openNewWindow(); true }
+            menu.add("Copy public key").setOnMenuItemClickListener { copyPublicKey(); true }
+            menu.add("Settings\u2026").setOnMenuItemClickListener { openSettings(); true }
+            show()
+        }
+    }
+
+    /** Copies this device's public key, to add it to authorized_keys on a server. */
+    private fun copyPublicKey() {
+        runCatching { app.appKey.publicKey() }
+            .onSuccess { view.copyToClipboard(it, "Public key copied") }
+            .onFailure { view.showNotice("The key cannot be read") }
+    }
+
     private val settingsActions = object : SettingsPanel.Actions {
         override fun change(settings: Settings) = app.settings.save(settings)
+        override fun copyPublicKey() = this@MainActivity.copyPublicKey()
         override fun close() = closePanel()
     }
 
     private val panelActions = object : HostsPanel.Actions {
-        // Not just connect(): inside this object that would call this method again.
-        override fun connect(host: Host) = this@MainActivity.connect(host)
+        override fun open(host: Host) = openTab(host)
 
         override fun edit(host: Host) = showEditDialog(host)
 
@@ -249,14 +361,6 @@ class MainActivity : Activity() {
             confirm("Delete host", "Delete ${host.name} (${host.address}) from the list?", "Delete") {
                 app.store.delete(host.id)
             }
-
-        override fun copyPublicKey() {
-            runCatching { app.appKey.publicKey() }
-                .onSuccess { view.copyToClipboard(it, "Public key copied") }
-                .onFailure { view.showNotice("The key cannot be read") }
-        }
-
-        override fun openSettings() = this@MainActivity.openSettings()
 
         override fun close() = closePanel()
     }
@@ -313,38 +417,44 @@ class MainActivity : Activity() {
 
     // ---- Session -------------------------------------------------------------------------
 
-    /** Password and host key questions are asked inside the terminal, like the ssh command. */
-    private fun connect(host: Host) {
-        closePanel()
-        session?.release()
-        val saved = app.store.markUsed(host)
-        current = saved
-
-        val (cols, rows) = view.gridSize()
+    /**
+     * Connects [tab] to its host, in place of its old session. Password and host key
+     * questions are asked inside the terminal, like the ssh command.
+     */
+    private fun connect(tab: Tab) {
         val key = app.appKey.privateKey()
-        val s = try {
-            Session(
-                saved.host, saved.port, saved.user, app.knownHostsFile.path, key, saved.command,
-                cols, rows, Listener(saved.id),
-            )
+        try {
+            connect(tab, key, markUsed = true)
         } finally {
             key?.fill(0)
         }
-        session = s
-        view.session = s
-        updateHeader()
-        title = saved.name
-        view.requestFocus()
     }
 
-    /** Events of the current session. [Session] drops the events of a released one. */
-    private inner class Listener(private val hostId: String) : Session.Listener {
+    /** [key]: this device's private key, which the caller clears afterwards. */
+    private fun connect(tab: Tab, key: ByteArray?, markUsed: Boolean) {
+        tab.release()
+        if (markUsed) tab.host = app.store.markUsed(tab.host)
+        tab.title = ""
+        val host = tab.host
+        val (cols, rows) = view.gridSize()
+        tab.session = Session(
+            host.host, host.port, host.user, app.knownHostsFile.path, key, host.command,
+            cols, rows, Listener(tab),
+        )
+        render()
+    }
+
+    /** Events of the session of [tab]. [Session] drops the events of a released one. */
+    private inner class Listener(private val tab: Tab) : Session.Listener {
         override fun onDirty() {
-            view.postInvalidateOnAnimation()
+            if (tab === active) view.postInvalidateOnAnimation()
         }
 
         override fun onTitle(title: String) {
-            this@MainActivity.title = title.ifEmpty { current?.name }
+            // Shells and editors often set the same title again on every prompt.
+            if (title == tab.title) return
+            tab.title = title
+            render()
         }
 
         override fun onClipboard(text: String) {
@@ -357,22 +467,36 @@ class MainActivity : Activity() {
                 AuthMethod.PASSWORD, AuthMethod.KEYBOARD_INTERACTIVE -> "password"
                 AuthMethod.NONE -> return
             }
-            app.store.setLastAuth(hostId, auth)
+            app.store.setLastAuth(tab.host.id, auth)
         }
 
         override fun onClosed() {
-            updateHeader()
-            view.invalidate()
+            render()
+            if (tab === active) view.invalidate()
         }
     }
 
-    private fun updateHeader() {
-        header.show(current, session?.isClosed == true)
+    /**
+     * Shows the state of the tabs: the active tab's session in the terminal, its label as the
+     * window title, and all tabs in the header. Call it after any change to a tab.
+     */
+    private fun render() {
+        val tab = active
+        val s = tab?.session
+        if (view.session !== s) view.session = s
+        val label = tab?.label ?: getString(R.string.app_name)
+        if (title?.toString() != label) title = label
+        val items = tabs.map {
+            val address = it.host.address
+            HeaderBar.TabItem(it.label, if (it.isClosed) "$address \u2014 disconnected" else address, it.isClosed)
+        }
+        header.show(items, tabs.indexOf(tab))
     }
 
     companion object {
         private const val PANEL_WIDTH_DP = 560
         private const val HEADER_HEIGHT_DP = 36
-        private const val STATE_HOST_ID = "hostId"
+        private const val STATE_TAB_HOSTS = "tabHostIds"
+        private const val STATE_ACTIVE_TAB = "activeTab"
     }
 }

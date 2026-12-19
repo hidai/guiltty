@@ -7,6 +7,8 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.widget.Button
 import android.widget.LinearLayout
+import android.view.Gravity
+import android.view.View
 import android.widget.TextView
 import kotlin.math.roundToInt
 
@@ -23,7 +25,8 @@ object UiColors {
 
     // The window header is light, like the system caption bar of other apps.
     const val HEADER = 0xFFEDF0F2.toInt()
-    const val HEADER_BUTTON = 0xFFDFE3E7.toInt()
+    const val HEADER_TAB_ACTIVE = 0xFFFFFFFF.toInt()
+    const val HEADER_DIVIDER = 0xFFC7CCD1.toInt()
     const val HEADER_PRESSED = 0xFFC7CCD1.toInt()
     const val HEADER_TEXT = 0xFF1F1F1F.toInt()
     const val HEADER_DIM = 0xFF5F6368.toInt()
@@ -53,6 +56,23 @@ fun Context.button(text: String, onClick: () -> Unit) = Button(this).apply {
     isAllCaps = false
     setOnClickListener { onClick() }
 }
+
+/** A row with [main] taking the free width and a button on the right. */
+fun LinearLayout.withButton(main: View, text: String, onClick: () -> Unit) = LinearLayout(context).apply {
+    orientation = LinearLayout.HORIZONTAL
+    gravity = Gravity.CENTER_VERTICAL
+    addView(main, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+    addView(
+        context.button(text, onClick),
+        LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+            marginStart = context.dp(8)
+        },
+    )
+}
+
+/** Layout params in a vertical panel: full width, [topDp] below the view before it. */
+fun LinearLayout.below(topDp: Int, height: Int = LinearLayout.LayoutParams.WRAP_CONTENT, weight: Float = 0f) =
+    LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height, weight).apply { topMargin = context.dp(topDp) }
 
 /** The look of the hosts and settings panels. */
 fun LinearLayout.panelStyle() {

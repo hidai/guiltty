@@ -332,7 +332,7 @@ impl Shared {
 
     /// Shows why the session ended and how to go on, then reports `EVENT_CLOSED`.
     pub fn close_with(&self, reason: &str) {
-        self.feed(format!("\r\n[{reason} Enter: reconnect \u{b7} Ctrl+Shift+O: hosts]\r\n").as_bytes());
+        self.feed(format!("\r\n[{reason} Enter: reconnect \u{b7} Ctrl+Shift+W: close tab]\r\n").as_bytes());
         self.notify(EVENT_CLOSED);
     }
 

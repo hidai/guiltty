@@ -16,19 +16,19 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * The hosts panel: a field to connect to `user@host`, the saved hosts, and this device's
- * SSH key. It opens under the header button. Works with the keyboard: type to filter,
- * Up / Down to choose, Enter to connect, Esc to close.
+ * The hosts panel: a field to connect to `user@host`, and the saved hosts with a menu each.
+ * It drops down from "+" in the header, and the chosen host opens in a new tab. It is only
+ * about where to connect: this device's key and the settings are in the "⋮" menu.
+ * Works with the keyboard: type to filter, Up / Down to choose, Enter to open, Esc to close.
  */
 class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayout(context) {
 
     interface Actions {
-        fun connect(host: Host)
+        /** Opens [host] in a new tab. */
+        fun open(host: Host)
         fun edit(host: Host)
         fun forgetHostKey(host: Host)
         fun delete(host: Host)
-        fun copyPublicKey()
-        fun openSettings()
         fun close()
     }
 
@@ -52,8 +52,16 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
     }
 
     private val rows = LinearLayout(context).apply { orientation = VERTICAL }
-    private val empty = context.label("No saved hosts yet. Type user@host above and press Enter.", UiColors.DIM, 13f)
-    private val keyFingerprint = context.label("", UiColors.DIM, 12f, monospace)
+    // The first start: tell where the key is, so the first login can use it.
+    private val empty = context.label(
+        "No saved hosts yet. Type user@host above and press Enter.\n\n" +
+            "To log in with a key, first add this device's public key to ~/.ssh/authorized_keys " +
+            "on the server: \u22EE (top right) \u2192 Copy public key.",
+        UiColors.DIM, 13f,
+    ).apply {
+        isSingleLine = false
+        ellipsize = null
+    }
 
     init {
         panelStyle()
@@ -64,22 +72,6 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
             isVerticalScrollBarEnabled = true
             addView(rows)
         }, below(8, weight = 1f))
-
-        // This device's key: always visible, so it is clear that a key exists and is used.
-        addView(View(context).apply { setBackgroundColor(UiColors.SELECTED) }, below(10, height = context.dp(1)))
-        val key = LinearLayout(context).apply {
-            orientation = VERTICAL
-            addView(context.label("SSH key for this device", UiColors.TEXT, 13f, Typeface.DEFAULT_BOLD))
-            addView(keyFingerprint)
-            addView(context.label(
-                "Add it to ~/.ssh/authorized_keys on a server to log in without a password. " +
-                    "Hosts that do not have it ask for a password.",
-                UiColors.DIM, 12f,
-            ))
-        }
-        addView(withButton(key, "Copy public key") { actions?.copyPublicKey() }, below(8))
-        val version = context.label("nterm ${context.appVersion()}", UiColors.DIM, 10f).apply { gravity = Gravity.END }
-        addView(withButton(version, "Settings\u2026") { actions?.openSettings() }, below(6))
 
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
@@ -112,10 +104,15 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
         render()
     }
 
-    fun show(hosts: List<Host>, fingerprint: String) {
+    /**
+     * Opens with [preferred] selected (the host of the active tab), so Enter opens one more
+     * tab on it.
+     */
+    fun show(hosts: List<Host>, preferred: Host?) {
         this.hosts = hosts
-        keyFingerprint.text = fingerprint
         input.setText("") // Calls render() through the text watcher.
+        selected = shown.indexOfFirst { it.id == preferred?.id }.coerceAtLeast(0)
+        highlight()
         input.requestFocus()
     }
 
@@ -160,10 +157,10 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
                 input.error = "Type user@host or user@host:port"
                 return
             }
-            actions?.connect(host)
+            actions?.open(host)
             return
         }
-        shown.getOrNull(selected)?.let { actions?.connect(it) }
+        shown.getOrNull(selected)?.let { actions?.open(it) }
     }
 
     private fun row(host: Host): View = LinearLayout(context).apply {
@@ -171,7 +168,7 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
         gravity = Gravity.CENTER_VERTICAL
         setPadding(context.dp(10), context.dp(6), context.dp(4), context.dp(6))
         isFocusable = true
-        setOnClickListener { actions?.connect(host) }
+        setOnClickListener { actions?.open(host) }
         setOnContextClickListener { menu(this, host); true }
 
         addView(LinearLayout(context).apply {
@@ -205,16 +202,4 @@ class HostsPanel(context: Context, private val monospace: Typeface) : LinearLayo
             show()
         }
     }
-
-    /** A row with [main] taking the free width and a button on the right. */
-    private fun withButton(main: View, text: String, onClick: () -> Unit) = LinearLayout(context).apply {
-        orientation = HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        addView(main, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-        addView(context.button(text, onClick), LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { marginStart = context.dp(8) })
-    }
-
-    /** Full width, [topDp] below the view before it. */
-    private fun below(topDp: Int, height: Int = LayoutParams.WRAP_CONTENT, weight: Float = 0f) =
-        LayoutParams(LayoutParams.MATCH_PARENT, height, weight).apply { topMargin = context.dp(topDp) }
 }

@@ -13,8 +13,8 @@ else.
 
 ## Features
 
-- **The screen is the terminal.** No extra-keys bar, no floating buttons, no
-  tabs. Use tmux for tabs and panes.
+- **The screen is the terminal.** No extra-keys bar, no floating buttons.
+  Use tmux for panes.
 - **Physical keyboard first.** Ctrl, Alt and function keys reach the remote
   program.
 - **Japanese input works.** Preedit text is drawn at the cursor, and the IME
@@ -32,8 +32,9 @@ else.
   encrypted with Android Keystore), password and keyboard-interactive login.
   Host keys are checked like OpenSSH (trust on first use). Questions such as
   "yes/no" and passwords are asked inside the terminal, not in dialogs.
-- **Several windows**, each with its own session. Windows follow free-form
-  resize at once.
+- **Tabs and several windows**, each tab with its own session. Tabs live in
+  the window header, so they take no space from the terminal. Windows follow
+  free-form resize at once.
 - **Few settings**: font size, line spacing, copy on select.
 
 ### Not planned
@@ -54,8 +55,12 @@ On the first start, the hosts panel opens. Type `user@host[:port]` and press
 Enter to connect; the host is saved. Next time, nterm connects to the last
 host at once.
 
-To log in with a key, copy the public key from "SSH key for this device" in
-the hosts panel and add it to `~/.ssh/authorized_keys` on the server.
+Each tab is one connection. To connect to another host, or once more to the
+same one, click "+" after the tabs (or press Ctrl+Shift+T) and choose the
+host: it opens in a new tab.
+
+To log in with a key, copy the public key with "⋮" (top right) → Copy public
+key, and add it to `~/.ssh/authorized_keys` on the server.
 
 Tip: edit the host (menu in the hosts panel) and set "Run after login" to a
 command such as `tmux new -A -s main`. When Android stops the app in the background, press Enter to
@@ -66,8 +71,10 @@ reconnect, and tmux keeps your work.
 | Key | Action |
 |---|---|
 | Ctrl+Shift+C / Ctrl+Shift+V | Copy / paste |
-| Ctrl+Shift+O | Hosts panel |
+| Ctrl+Shift+T (or Ctrl+Shift+O) | New tab: choose a host |
+| Ctrl+Shift+W | Close tab |
 | Ctrl+Shift+N | New window |
+| Ctrl+Shift+PageUp / Ctrl+Shift+PageDown | Previous / next tab |
 | Ctrl+= / Ctrl+- / Ctrl+0 | Font size larger / smaller / reset (this window only) |
 | Shift+PageUp / Shift+PageDown | Scroll back / forward |
 

@@ -16,7 +16,8 @@ other PCs, servers, and so on.
 ### Principles
 
 1. **The screen is the terminal.** No extra-keys bar, no floating buttons,
-   no toasts, no banners, no tabs (use tmux).
+   no toasts, no banners, no panes (use tmux). Tabs are drawn in the window
+   header, so they take no space from the terminal.
    Short feedback (for example "Copied") is a small label in the corner of
    the terminal that fades out.
 2. **Physical keyboard first.** All Ctrl / Alt / function keys reach the
@@ -99,8 +100,10 @@ Shortcuts follow gnome-terminal:
 | Key | Action |
 |---|---|
 | Ctrl+Shift+C / V | Copy / paste |
-| Ctrl+Shift+O | Hosts panel |
+| Ctrl+Shift+T (or O) | New tab: hosts panel |
+| Ctrl+Shift+W | Close tab |
 | Ctrl+Shift+N | New window |
+| Ctrl+Shift+PageUp / PageDown | Previous / next tab |
 | Ctrl+Shift+F | Search scrollback |
 | Ctrl+= / Ctrl+- / Ctrl+0 | Font size larger / smaller / back to the size in settings (this window only) |
 | Shift+PageUp / PageDown | Scroll |
@@ -123,7 +126,40 @@ Window:
 - Multiple windows (multi-instance activity), each with its own session.
   The first window connects to the last used host. Another window (Ctrl+Shift+N
   or "New window" in the system menus) starts with the hosts panel. A window
-  that Android recreated connects to its own host again.
+  that Android recreated connects to its own hosts again.
+
+Tabs (like the tabs of a browser or Windows Terminal):
+
+- **A tab is one connection to one host**, for its whole life. Nothing
+  replaces the host of a tab: to use another host, open another tab. So a
+  tab never changes under the user, and its label always means the same.
+- **"+" is the only way in**: "+" at the end of the tabs, Ctrl+Shift+T (or
+  Ctrl+Shift+O) open the hosts panel as a drop-down under "+". Choosing a
+  host opens it in a new tab at the end and shows that tab. Esc or a click
+  outside closes the panel and changes nothing.
+- The panel starts with the host of the active tab selected, so
+  Ctrl+Shift+T, Enter opens one more tab on the same host.
+- Enter in a disconnected tab connects it again, to the same host.
+- Close a tab with its "×", a middle click, or Ctrl+Shift+W. Closing the
+  last tab closes the window, like gnome-terminal. There is no
+  confirmation; tmux keeps the work.
+- A window can have no tab only before the first host is chosen: a new
+  window, or the first start. Then the panel is open, and Enter opens it
+  again after it was closed.
+- Header: the tabs, then "+", and "⋮" at the right end for the app menu
+  (see Window header). A tab shows the
+  title the remote program set, or the host name, and a close button; its
+  tooltip shows `user@host`. All tabs have the same width, with a thin line
+  between them; with many tabs they get narrower, then scroll. "+" always
+  stays visible. The active tab is white, with bold text and a blue bar
+  under it. A disconnected tab has grey italic text.
+- Ctrl+Shift+PageUp / PageDown show the previous / next tab. Only Ctrl+Shift
+  keys are used for tabs: Ctrl+PageUp / PageDown and Alt+digit still reach
+  the remote program.
+- After Android recreated a window, it opens the same tabs again (a tab
+  whose host was deleted is left out).
+- All tabs of a window share its font size. When the window is resized,
+  every session gets the new size, not only the one shown.
 
 ## 5. Terminal features
 
@@ -160,22 +196,27 @@ graphics), ligatures.
 - Hosts: name, host, port, user, optional command to run after login (for
   example `tmux new -A -s main`). Saved as JSON in app storage; edited only
   in the app.
-- **Start-up**: opening the app connects to the last host at once. On the
+- **Start-up**: opening the app opens a tab on the last host at once. On the
   first start, the hosts panel is open.
-- **Hosts panel** (GUI, terminal colors): opened from the host button in the
-  window header, or Ctrl+Shift+O. A field for `user@host[:port]` (connects
+- **Hosts panel** (GUI, terminal colors): the drop-down of "+" in the window
+  header (see Tabs). A field for `user@host[:port]` (opens it in a new tab
   and saves the host), the saved hosts (type to filter, Up / Down, Enter),
-  and a menu per host: edit, forget host key, delete.
+  and a menu per host: edit, forget host key, delete. It is only about where
+  to connect: nobody looks for the settings or the device key behind "+".
 - **Window header**: in desktop windowing it is drawn inside the caption bar
   next to the system buttons, so the terminal keeps all its space. It shows
-  the host button ("home ▾") and the address. It is light, like the system
-  caption bar of other apps. In a window without keyboard focus the header
-  text is grey and the cursor is a hollow box.
-- **The device key is always visible**: the hosts panel shows "SSH key for
-  this device" with its fingerprint and a "Copy public key" button, and
-  each host shows how its last login worked ("key" or "password").
+  the tabs, "+" and, at the right end, "⋮" (like the Googlebook Terminal).
+  "⋮" opens a small menu for what is about the app, not one host: New
+  window, Copy public key, Settings…. It is light, like the system caption
+  bar of other apps. In a window without keyboard focus the header text is
+  grey and the cursor is a hollow box.
+- **The device key is one click away**: "⋮" → Copy public key. The settings
+  panel shows "SSH key for this device" with its fingerprint and a "Copy
+  public key" button. While there are no saved hosts, the hosts panel says
+  where the key is, so the first login can use it. Each host shows how its
+  last login worked ("key" or "password").
 - **Disconnect**: shown inside the terminal as plain text, like
-  `[Connection closed. Enter: reconnect · Ctrl+Shift+O: hosts]`. No dialogs.
+  `[Connection closed. Enter: reconnect · Ctrl+Shift+W: close tab]`. No dialogs.
 - Later: agent forwarding, port forwarding, jump hosts.
 - Later: connecting to the Googlebook Linux VM through localhost
   (sshd in the VM + port forwarding). Not needed for the first version.
@@ -183,9 +224,10 @@ graphics), ligatures.
 ## 7. Settings
 
 - A small settings panel: font, font size, line spacing, copy on select, color scheme. It looks like the
-  hosts panel and opens at the same place, from "Settings…" in the hosts
-  panel or in the context menu. Changes are saved at once and all windows
-  show them at once; there is no "Save" button.
+  hosts panel and drops down from "⋮". It opens from "Settings…" in the "⋮"
+  menu or in the context menu. Below the settings: the device key and the app
+  version. Changes are saved at once and all windows show them at once;
+  there is no "Save" button.
 - Saved as JSON (`settings.json`) in app storage, like the hosts.
   Unknown or bad values fall back to the defaults.
 - Font size: the size for all windows. Ctrl+= / Ctrl+- change one window

@@ -4,20 +4,23 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import java.util.Locale
 
 /**
- * The settings panel. It opens at the same place as the hosts panel. Changes are saved and
- * shown in all windows at once, so there is no "Save" button.
+ * The settings panel, from "Settings…" in the "⋮" menu or the context menu. It drops down
+ * from "⋮". Changes are saved and shown in all windows at once, so there is no "Save" button.
+ * Below the settings: this device's SSH key and the app version.
  * Keys: + / - / 0 change the font size, Esc closes.
  */
 class SettingsPanel(context: Context, private val monospace: Typeface) : LinearLayout(context) {
 
     interface Actions {
         fun change(settings: Settings)
+        fun copyPublicKey()
         fun close()
     }
 
@@ -28,6 +31,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
     private val fontSize: TextView
     private val lineSpacing: TextView
     private val copyOnSelect: Button
+    private val keyFingerprint = context.label("", UiColors.DIM, 12f, monospace)
 
     init {
         panelStyle()
@@ -61,6 +65,25 @@ class SettingsPanel(context: Context, private val monospace: Typeface) : LinearL
             "Text selected with the mouse goes to the clipboard at once.",
             UiColors.DIM, 12f,
         ))
+
+        addView(View(context).apply { setBackgroundColor(UiColors.SELECTED) }, below(14, height = context.dp(1)))
+        val key = LinearLayout(context).apply {
+            orientation = VERTICAL
+            addView(context.label("SSH key for this device", UiColors.TEXT, 14f))
+            addView(keyFingerprint)
+            addView(context.label(
+                "Add it to ~/.ssh/authorized_keys on a server to log in without a password. " +
+                    "Hosts that do not have it ask for a password.",
+                UiColors.DIM, 12f,
+            ))
+        }
+        addView(withButton(key, "Copy public key") { actions?.copyPublicKey() }, below(10))
+        addView(context.label("nterm ${context.appVersion()}", UiColors.DIM, 10f).apply { gravity = Gravity.END }, below(10))
+    }
+
+    /** Shows the fingerprint of this device's key, which is read when the panel opens. */
+    fun showKey(fingerprint: String) {
+        keyFingerprint.text = fingerprint
     }
 
     /** Adds a row with [name] and an On / Off button. Returns the button. */

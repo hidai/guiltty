@@ -51,17 +51,26 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
             field = value
             hoverCell = null
             hoverLink = null
-            lastCols = 0
-            lastRows = 0
-            updateGridSize()
             invalidate()
         }
 
-    /** Open the hosts panel: Ctrl+Shift+O, or Enter / click when there is no session. */
+    /** Open the hosts panel for a new tab: Ctrl+Shift+T or O, or Enter / click when there is no session. */
     var onHostsRequest: (() -> Unit)? = null
 
     /** Ctrl+Shift+N. */
     var onNewWindowRequest: (() -> Unit)? = null
+
+    /** Ctrl+Shift+W. */
+    var onCloseTabRequest: (() -> Unit)? = null
+
+    /** Ctrl+Shift+PageUp (-1) / Ctrl+Shift+PageDown (+1). */
+    var onSwitchTabRequest: ((Int) -> Unit)? = null
+
+    /**
+     * The grid that fits the view changed: columns, rows, cell width and height in pixels.
+     * Every session of the window must get the new size, not only the one shown.
+     */
+    var onGridSizeChanged: ((Int, Int, Int, Int) -> Unit)? = null
 
     /** Enter after the connection was closed. */
     var onReconnectRequest: (() -> Unit)? = null
@@ -162,12 +171,12 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
     }
 
     private fun updateGridSize() {
-        val s = session ?: return
+        if (width == 0 || height == 0) return
         val (c, r) = gridSize()
-        if (width == 0 || height == 0 || (c == lastCols && r == lastRows)) return
+        if (c == lastCols && r == lastRows) return
         lastCols = c
         lastRows = r
-        s.resize(c, r, cellW.toInt(), cellH.toInt())
+        onGridSizeChanged?.invoke(c, r, cellW.toInt(), cellH.toInt())
     }
 
     /** Grid size that fits the view now, for starting a new session. */
@@ -439,6 +448,15 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
         maybeSendCursorAnchor()
     }
 
+    /** Drops the text the IME is composing, for example when another tab is shown. */
+    fun cancelComposition() {
+        if (preedit.isEmpty()) return
+        preedit = ""
+        preeditCaret = 0
+        imm.restartInput(this)
+        invalidate()
+    }
+
     fun resetImeSelection() {
         imm.updateSelection(this, 0, 0, -1, -1)
     }
@@ -507,8 +525,11 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
             when (keyCode) {
                 KeyEvent.KEYCODE_V -> paste()
                 KeyEvent.KEYCODE_C -> copySelection()
-                KeyEvent.KEYCODE_O -> onHostsRequest?.invoke()
+                KeyEvent.KEYCODE_O, KeyEvent.KEYCODE_T -> onHostsRequest?.invoke()
                 KeyEvent.KEYCODE_N -> onNewWindowRequest?.invoke()
+                KeyEvent.KEYCODE_W -> onCloseTabRequest?.invoke()
+                KeyEvent.KEYCODE_PAGE_UP -> onSwitchTabRequest?.invoke(-1)
+                KeyEvent.KEYCODE_PAGE_DOWN -> onSwitchTabRequest?.invoke(1)
                 else -> return false
             }
             return true
