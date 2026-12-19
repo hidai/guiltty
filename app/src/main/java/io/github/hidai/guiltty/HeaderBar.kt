@@ -101,7 +101,7 @@ class HeaderBar(context: Context, private val ui: UiColors) : ViewGroup(context)
         if (!countChanged && active == shownActive) return
         shownActive = active
         // Keep the active tab in sight, after the layout gave it its place.
-        tabViews.getOrNull(active)?.let { v -> v.post { v.requestRectangleOnScreen(Rect(0, 0, v.width, v.height)) } }
+        tabViews.getOrNull(active)?.let { v -> v.post { v.scrollIntoView() } }
     }
 
     /** Leaves room for the system caption buttons on the left and right. */

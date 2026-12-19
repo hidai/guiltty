@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
 import android.view.KeyEvent
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -66,7 +65,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface, private v
             ui.onSurfaceVariant, 12f,
         ))
 
-        addView(View(context).apply { setBackgroundColor(ui.outlineVariant) }, below(14, height = context.dp(1)))
+        addDivider(ui, 14)
         val key = LinearLayout(context).apply {
             orientation = VERTICAL
             addView(context.label("SSH key for this device", ui.onSurface, 14f))

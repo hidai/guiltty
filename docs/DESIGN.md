@@ -199,10 +199,14 @@ graphics), ligatures.
 - **Start-up**: opening the app opens a tab on the last host at once. On the
   first start, the hosts panel is open.
 - **Hosts panel** (GUI, system colors): the drop-down of "+" in the window
-  header (see Tabs). A field for `user@host[:port]` (opens it in a new tab
-  and saves the host), the saved hosts (type to filter, Up / Down, Enter),
-  and a menu per host: edit, forget host key, delete. It is only about where
-  to connect: nobody looks for the settings or the device key behind "+".
+  header (see Tabs). The saved hosts, each with a computer icon and a menu
+  (edit, forget host key, delete), and below them a "New connection" field
+  for `user@host[:port]` (opens it in a new tab and saves the host). Up /
+  Down choose a host and Enter opens it; Down from the last host goes to the
+  field. There is no filter: people save only a few hosts, so the list is
+  short. The field is a Material 3 outlined text field, not a pill, so it
+  does not look like a button or a search bar. It is only about where to
+  connect: nobody looks for the settings or the device key behind "+".
 - **Window header**: in desktop windowing it is drawn inside the caption bar
   next to the system buttons, so the terminal keeps all its space. It shows
   the tabs, "+" and, at the right end, "⋮" (like the Googlebook Terminal).
