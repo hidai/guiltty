@@ -58,6 +58,11 @@ class MainActivity : Activity() {
         // Touch decorView first: on API 33, insetsController throws if the decor view does not exist yet.
         window.decorView.setBackgroundColor(UiColors.BACKGROUND)
         window.insetsController?.setSystemBarsAppearance(appearance, appearance)
+        // Edge to edge on every API level, as API 35 does by itself. Without this, on API 33 the
+        // decor view takes the insets, applyInsets() never runs, and the panels cover the header.
+        // Deprecated from API 35 only because it is always false there.
+        @Suppress("DEPRECATION")
+        window.setDecorFitsSystemWindows(false)
 
         view = TerminalView(this)
         val mono = view.regularTypeface
