@@ -26,7 +26,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // M0: sign with the debug key so a release build can be installed for testing.
+            // Until M3: sign with the debug key so a release build can be installed for testing.
             signingConfig = signingConfigs.getByName("debug")
         }
     }

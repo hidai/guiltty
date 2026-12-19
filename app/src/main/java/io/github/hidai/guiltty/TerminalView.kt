@@ -425,9 +425,8 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection {
         // Not TYPE_NULL: that turns off composition, so Japanese input would not work.
         // No VISIBLE_PASSWORD variation either: Japanese IMEs switch to Latin input with it.
-        // M0: check if NO_SUGGESTIONS keeps Japanese conversion working, then decide.
-        outAttrs.inputType = InputType.TYPE_CLASS_TEXT or
-            (if (IME_NO_SUGGESTIONS) InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS else 0)
+        // No NO_SUGGESTIONS flag either: some Japanese IMEs may stop conversion with it.
+        outAttrs.inputType = InputType.TYPE_CLASS_TEXT
         // Passwords are typed in the terminal (ssh, sudo): the IME must not learn from it.
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING or
             EditorInfo.IME_FLAG_NO_FULLSCREEN or
@@ -739,8 +738,6 @@ class TerminalView(context: Context, attrs: AttributeSet? = null) : View(context
     }
 
     companion object {
-        private const val IME_NO_SUGGESTIONS = false
-
         private const val NOTICE_MS = 1200L
         private const val NOTICE_FADE_MS = 300L
 
