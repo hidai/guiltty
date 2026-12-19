@@ -1,15 +1,24 @@
-# guiltty
+<p align="center">
+  <img src="docs/icon.svg" alt="guiltty icon" width="160" height="160">
+</p>
 
-**The desktop Linux terminal, on Android.**
+<h1 align="center">guiltty</h1>
+
+<p align="center">
+  <b>The desktop Linux terminal, on Android.</b>
+</p>
+
+<p align="center">
+  <img alt="Android 13+" src="https://img.shields.io/badge/Android-13%2B-3DDC84?logo=android&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-000000?logo=rust&logoColor=white">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+</p>
 
 guiltty is a simple SSH terminal for Googlebook (Android laptop), made for a
 physical keyboard and a mouse or touchpad. It should feel like xterm or
 gnome-terminal: open it and you get a terminal ready for typing, and nothing
 else.
-
-> [!NOTE]
-> guiltty is in early development. The basics work, but things may still change.
-> There is no release yet.
 
 ## Features
 
@@ -32,15 +41,6 @@ else.
   encrypted with Android Keystore), password and keyboard-interactive login.
   Host keys are checked like OpenSSH (trust on first use). Questions such as
   "yes/no" and passwords are asked inside the terminal, not in dialogs.
-- **Tabs and several windows**, each tab with its own session. Tabs live in
-  the window header, so they take no space from the terminal. Windows follow
-  free-form resize at once.
-- **Few settings**: font size, line spacing, copy on select.
-
-### Not planned
-
-A local shell or Linux environment in the app (like Termux), phone portrait
-layout, plugins, Telnet, serial or Mosh. See [Non-goals](docs/DESIGN.md#non-goals).
 
 ## Requirements
 
