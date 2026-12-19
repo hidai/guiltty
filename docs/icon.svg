@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="160" height="160">
+  <!-- Same shapes as app/src/main/res/drawable/ic_launcher_*.xml, cut to the 72dp the launcher shows -->
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#DC143C"/>
+  <path fill="#FFFFFF" d="M32.5,39.25L53,52L53,56L32.5,68.75L32.5,61.5L44.56,54L32.5,46.5Z"/>
+  <path fill="#FFFFFF" d="M54,63.25h21.5v5.5h-21.5z"/>
+</svg>
