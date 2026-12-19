@@ -1,0 +1,62 @@
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+
+plugins {
+    id("com.android.application")
+}
+
+// Shown in the app, so we can tell which build is installed.
+val gitRev = providers.exec { commandLine("git", "describe", "--always", "--dirty") }
+    .standardOutput.asText.get().trim()
+val buildStamp = "$gitRev-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMdd.HHmm"))
+
+android {
+    namespace = "com.example.nterm"
+    compileSdk = 36
+    ndkVersion = "30.0.16248370"
+
+    defaultConfig {
+        applicationId = "com.example.nterm"
+        minSdk = 33
+        targetSdk = 36
+        versionCode = 1
+        versionName = "0.1.0-$buildStamp"
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            // M0: sign with the debug key so a release build can be installed for testing.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets.getByName("main").jniLibs.directories.add(
+        layout.buildDirectory.dir("rustJniLibs").get().asFile.path
+    )
+}
+
+// Builds core/ (Rust) for Android with cargo-ndk. The Rust code is always built in release
+// mode, because a debug build of the parser is too slow to judge the terminal speed.
+val rustAbis = listOf("arm64-v8a", "x86_64")
+val cargoBuild = tasks.register<Exec>("cargoBuild") {
+    val core = rootProject.file("core")
+    val out = layout.buildDirectory.dir("rustJniLibs").get().asFile
+    workingDir = core
+    val ndkDir = androidComponents.sdkComponents.ndkDirectory
+    doFirst { environment("ANDROID_NDK_HOME", ndkDir.get().asFile.absolutePath) }
+    commandLine(
+        listOf("cargo", "ndk", "--platform", "33", "-o", out.absolutePath) +
+            rustAbis.flatMap { listOf("-t", it) } +
+            listOf("build", "--release")
+    )
+    inputs.dir(core.resolve("src"))
+    inputs.files(core.resolve("Cargo.toml"), core.resolve("Cargo.lock"))
+    outputs.dir(out)
+}
+tasks.named("preBuild") { dependsOn(cargoBuild) }

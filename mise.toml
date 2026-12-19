@@ -1,0 +1,4 @@
+[tools]
+java = "21"
+android-sdk = "24.0"
+"cargo:cargo-ndk" = "4.1.2"
