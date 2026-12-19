@@ -55,8 +55,9 @@ class MainActivity : Activity() {
         val appearance = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS or
             WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
             if (Build.VERSION.SDK_INT >= 35) WindowInsetsController.APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND else 0
-        window.insetsController?.setSystemBarsAppearance(appearance, appearance)
+        // Touch decorView first: on API 33, insetsController throws if the decor view does not exist yet.
         window.decorView.setBackgroundColor(UiColors.BACKGROUND)
+        window.insetsController?.setSystemBarsAppearance(appearance, appearance)
 
         view = TerminalView(this)
         val mono = view.regularTypeface
