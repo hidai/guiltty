@@ -267,21 +267,19 @@ class MainActivity : Activity() {
         val inCaption = caption.top > 0
         val bottom = max(bars.bottom, ime.bottom)
 
-        var reservedLeft = 0
-        var reservedRight = 0
-        if (Build.VERSION.SDK_INT >= 35 && inCaption) {
-            for (r in insets.getBoundingRects(WindowInsets.Type.captionBar())) {
-                if (r.centerX() < root.width / 2) reservedLeft = max(reservedLeft, r.right)
-                else reservedRight = max(reservedRight, root.width - r.left)
-            }
+        val captionRects = if (Build.VERSION.SDK_INT >= 35 && inCaption) {
+            insets.getBoundingRects(WindowInsets.Type.captionBar())
+        } else {
+            emptyList()
         }
         val headerTop = if (inCaption) 0 else statusTop
         val headerHeight = if (inCaption) caption.top else statusTop + dp(HEADER_HEIGHT_DP)
         header.layoutParams = header.layoutParams.apply { height = headerHeight }
-        header.setReserved(bars.left + reservedLeft, bars.right + reservedRight, headerTop)
+        header.setInsets(bars.left, bars.right, headerTop, captionRects)
         view.setPadding(bars.left, 0, bars.right, bottom)
 
-        panelArea = Rect(bars.left + reservedLeft, headerHeight, bars.right + reservedRight, bottom)
+        // The panels open below the caption bar, so its system elements are not in their way.
+        panelArea = Rect(bars.left, headerHeight, bars.right, bottom)
         placePanels()
     }
 

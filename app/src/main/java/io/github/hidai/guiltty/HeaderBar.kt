@@ -12,6 +12,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import kotlin.math.max
 
 /**
  * The window header: the tabs, then "+", which opens the hosts panel to open a new tab, and
@@ -45,12 +46,7 @@ class HeaderBar(context: Context, private val ui: UiColors) : ViewGroup(context)
         addView(tabs, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
     }
 
-    // An inactive window gets grey text, like the system caption bar it replaces.
-    private val newTab = TextView(context).apply {
-        text = "+"
-        textSize = 18f
-        gravity = Gravity.CENTER
-        setTextColor(windowFocusColors(ui.onSurfaceVariant, ui.faint))
+    private val newTab = PlusButton().apply {
         contentDescription = "New tab"
         tooltipText = "New tab (Ctrl+Shift+T)"
         isFocusable = true
@@ -104,21 +100,50 @@ class HeaderBar(context: Context, private val ui: UiColors) : ViewGroup(context)
         tabViews.getOrNull(active)?.let { v -> v.post { v.scrollIntoView() } }
     }
 
-    /** Leaves room for the system caption buttons on the left and right. */
-    fun setReserved(left: Int, right: Int, top: Int) {
-        setPadding(left + context.dp(6), top, right + context.dp(6), 0)
+    private var insetLeft = 0
+    private var insetRight = 0
+    private var insetTop = 0
+    private var captionRects = emptyList<Rect>()
+
+    /** Where the content starts and ends, after the insets and the system caption elements. */
+    private var contentLeft = 0
+    private var contentRight = 0
+
+    /**
+     * [left], [right], [top]: the window insets. [captionRects]: the system elements in the
+     * caption bar (app icon, window buttons), in window coordinates; this view starts at the
+     * left edge of the window.
+     *
+     * Which side each one is on is decided in [onMeasure], with the width this view really
+     * has: when the insets come, the window may not be laid out yet, or still have its old size.
+     */
+    fun setInsets(left: Int, right: Int, top: Int, captionRects: List<Rect>) {
+        if (left == insetLeft && right == insetRight && top == insetTop && captionRects == this.captionRects) return
+        insetLeft = left
+        insetRight = right
+        insetTop = top
+        this.captionRects = captionRects
+        requestLayout()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
+        var reservedLeft = 0
+        var reservedRight = 0
+        for (r in captionRects) {
+            if (r.centerX() < width / 2) reservedLeft = max(reservedLeft, r.right)
+            else reservedRight = max(reservedRight, width - r.left)
+        }
+        contentLeft = insetLeft + reservedLeft + context.dp(6)
+        contentRight = width - insetRight - reservedRight - context.dp(6)
         val button = context.dp(BUTTON_HEIGHT_DP)
-        val height = resolveSize(paddingTop + button, heightMeasureSpec)
+        val height = resolveSize(insetTop + button, heightMeasureSpec)
         val exactButton = MeasureSpec.makeMeasureSpec(button, MeasureSpec.EXACTLY)
         newTab.measure(exactButton, exactButton)
         menu.measure(exactButton, exactButton)
 
         // Room for the tabs: all but "+" and "⋮", and a gap before each of them.
-        val free = (width - paddingLeft - paddingRight - 2 * (button + context.dp(GAP_DP))).coerceAtLeast(0)
+        val free = (contentRight - contentLeft - 2 * (button + context.dp(GAP_DP))).coerceAtLeast(0)
         if (tabViews.isNotEmpty()) {
             val tabWidth = (free / tabViews.size).coerceIn(context.dp(TAB_MIN_WIDTH_DP), context.dp(TAB_MAX_WIDTH_DP))
             var resized = false
@@ -140,16 +165,39 @@ class HeaderBar(context: Context, private val ui: UiColors) : ViewGroup(context)
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val button = newTab.measuredHeight
-        val top = paddingTop + (b - t - paddingTop - paddingBottom - button) / 2
-        var x = paddingLeft
+        val top = insetTop + (b - t - insetTop - button) / 2
+        var x = contentLeft
         scroll.layout(x, top, x + scroll.measuredWidth, top + scroll.measuredHeight)
         if (tabViews.isNotEmpty()) x += scroll.measuredWidth + context.dp(GAP_DP)
         newTab.layout(x, top, x + button, top + button)
-        val right = r - l - paddingRight
-        menu.layout(right - button, top, right, top + button)
+        menu.layout(contentRight - button, top, contentRight, top + button)
         // The caption bar area drags the window by default. Ask for clicks on the buttons.
         for (v in tabViews + newTab + menu) {
             v.systemGestureExclusionRects = listOf(Rect(0, 0, v.width, v.height))
+        }
+    }
+
+    /** "+", drawn rather than a glyph: fonts put the glyph off the middle, lower than the dots. */
+    private inner class PlusButton : View(context) {
+        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeCap = Paint.Cap.ROUND
+        }
+
+        override fun onDraw(canvas: Canvas) {
+            // An inactive window gets grey, like the system caption bar it replaces.
+            paint.color = if (hasWindowFocus()) ui.onSurfaceVariant else ui.faint
+            paint.strokeWidth = context.dp(3) / 2f
+            val arm = context.dp(6).toFloat()
+            val cx = width / 2f
+            val cy = height / 2f
+            canvas.drawLine(cx - arm, cy, cx + arm, cy, paint)
+            canvas.drawLine(cx, cy - arm, cx, cy + arm, paint)
+        }
+
+        override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+            super.onWindowFocusChanged(hasWindowFocus)
+            invalidate()
         }
     }
 
