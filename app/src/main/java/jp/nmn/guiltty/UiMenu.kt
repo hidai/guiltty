@@ -1,4 +1,4 @@
-package io.github.hidai.guiltty
+package jp.nmn.guiltty
 
 import android.content.Context
 import android.graphics.Color

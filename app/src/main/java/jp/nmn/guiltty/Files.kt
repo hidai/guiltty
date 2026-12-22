@@ -1,4 +1,4 @@
-package io.github.hidai.guiltty
+package jp.nmn.guiltty
 
 import android.util.AtomicFile
 import java.io.File

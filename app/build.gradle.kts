@@ -11,12 +11,12 @@ val gitRev = providers.exec { commandLine("git", "describe", "--always", "--dirt
 val buildStamp = "$gitRev-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMdd.HHmm"))
 
 android {
-    namespace = "io.github.hidai.guiltty"
+    namespace = "jp.nmn.guiltty"
     compileSdk = 36
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "io.github.hidai.guiltty"
+        applicationId = "jp.nmn.guiltty"
         minSdk = 33
         targetSdk = 36
         versionCode = 1

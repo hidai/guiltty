@@ -1,4 +1,4 @@
-package io.github.hidai.guiltty
+package jp.nmn.guiltty
 
 import android.R as AR
 import android.content.Context

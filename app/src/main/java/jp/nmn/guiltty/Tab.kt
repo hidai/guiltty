@@ -1,4 +1,4 @@
-package io.github.hidai.guiltty
+package jp.nmn.guiltty
 
 /**
  * One tab of a window: one connection to one host, for the whole life of the tab.

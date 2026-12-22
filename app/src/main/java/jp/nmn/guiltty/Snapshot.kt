@@ -1,4 +1,4 @@
-package io.github.hidai.guiltty
+package jp.nmn.guiltty
 
 /** Layout of the snapshot buffer. Must match core/src/snapshot.rs. */
 object Snapshot {

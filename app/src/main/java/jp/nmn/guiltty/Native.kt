@@ -1,4 +1,4 @@
-package io.github.hidai.guiltty
+package jp.nmn.guiltty
 
 /** JNI bindings to the Rust core (core/src/jni_api.rs). Use through [Session]. */
 object Native {
