@@ -102,7 +102,7 @@ tests. On Debian: `sudo apt install build-essential`.
 
 ```sh
 mise install
-sdkmanager "platforms/android-36" "build-tools/37.0.0" "platform-tools" "ndk/30.0.16248370"
+android --no-metrics sdk install platforms/android-36 build-tools/36.0.0 platform-tools ndk/30.0.16248370
 ./gradlew assembleDebug    # also builds core/ with cargo-ndk
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
