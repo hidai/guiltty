@@ -5,10 +5,14 @@ plugins {
     id("com.android.application")
 }
 
-// Shown in the app, so we can tell which build is installed.
+// Shown in the app for debug builds, so we can tell which build is installed.
 val gitRev = providers.exec { commandLine("git", "describe", "--always", "--dirty") }
     .standardOutput.asText.get().trim()
 val buildStamp = "$gitRev-" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("MMdd.HHmm"))
+
+// The upload key for Google Play. Set these in ~/.gradle/gradle.properties, never in this
+// repository. Without them, release builds are not signed.
+val uploadStoreFile = providers.gradleProperty("guilttyUploadStoreFile").orNull
 
 android {
     namespace = "jp.nmn.guiltty"
@@ -20,14 +24,27 @@ android {
         minSdk = 33
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0-$buildStamp"
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (uploadStoreFile != null) {
+            create("upload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = providers.gradleProperty("guilttyUploadStorePassword").get()
+                keyAlias = providers.gradleProperty("guilttyUploadKeyAlias").get()
+                keyPassword = storePassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            versionNameSuffix = "-$buildStamp"
+        }
         release {
             isMinifyEnabled = false
-            // Until M3: sign with the debug key so a release build can be installed for testing.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("upload")
         }
     }
 
