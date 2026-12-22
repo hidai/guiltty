@@ -236,8 +236,8 @@ graphics), ligatures.
 
 - A small settings panel: font, font size, line spacing, copy on select, color scheme. It looks like the
   hosts panel and drops down from "⋮". It opens from "Settings…" in the "⋮"
-  menu or in the context menu. Below the settings: the device key and the app
-  version. Changes are saved at once and all windows show them at once;
+  menu or in the context menu. Below the settings: the device key, the
+  privacy policy and the app version. Changes are saved at once and all windows show them at once;
   there is no "Save" button.
 - Saved as JSON (`settings.json`) in app storage, like the hosts.
   Unknown or bad values fall back to the defaults.

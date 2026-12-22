@@ -134,6 +134,10 @@ cd core && cargo test
 
 More details are in [docs/DESIGN.md](docs/DESIGN.md).
 
+## Privacy
+
+guiltty collects no data. See the [privacy policy](docs/privacy.md).
+
 ## License
 
 [MIT](LICENSE). The bundled Noto Sans Mono font is under the

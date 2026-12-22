@@ -12,7 +12,7 @@ import java.util.Locale
 /**
  * The settings panel, from "Settings…" in the "⋮" menu or the context menu. It drops down
  * from "⋮". Changes are saved and shown in all windows at once, so there is no "Save" button.
- * Below the settings: this device's SSH key and the app version.
+ * Below the settings: this device's SSH key, the privacy policy and the app version.
  * Keys: + / - / 0 change the font size, Esc closes.
  */
 class SettingsPanel(context: Context, private val monospace: Typeface, private val ui: UiColors) : LinearLayout(context) {
@@ -20,6 +20,7 @@ class SettingsPanel(context: Context, private val monospace: Typeface, private v
     interface Actions {
         fun change(settings: Settings)
         fun copyPublicKey()
+        fun openPrivacyPolicy()
         fun close()
     }
 
@@ -77,7 +78,8 @@ class SettingsPanel(context: Context, private val monospace: Typeface, private v
             ))
         }
         addView(withButton(key, button("Copy public key") { actions?.copyPublicKey() }), below(10))
-        addView(context.label("guiltty ${context.appVersion()}", ui.onSurfaceVariant, 10f).apply { gravity = Gravity.END }, below(10))
+        val version = context.label("guiltty ${context.appVersion()}", ui.onSurfaceVariant, 10f)
+        addView(withButton(version, button("Privacy policy") { actions?.openPrivacyPolicy() }), below(10))
     }
 
     /** Shows the fingerprint of this device's key, which is read when the panel opens. */

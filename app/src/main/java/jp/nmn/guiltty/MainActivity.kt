@@ -371,6 +371,7 @@ class MainActivity : Activity() {
     private val settingsActions = object : SettingsPanel.Actions {
         override fun change(settings: Settings) = app.settings.save(settings)
         override fun copyPublicKey() = this@MainActivity.copyPublicKey()
+        override fun openPrivacyPolicy() = view.openLink(PRIVACY_POLICY_URL)
         override fun close() = closePanel()
     }
 
@@ -530,5 +531,8 @@ class MainActivity : Activity() {
         private const val HEADER_HEIGHT_DP = 36
         private const val STATE_TAB_HOSTS = "tabHostIds"
         private const val STATE_ACTIVE_TAB = "activeTab"
+
+        /** Made from docs/privacy.md by GitHub Pages. */
+        private const val PRIVACY_POLICY_URL = "https://hidai.github.io/guiltty/privacy/"
     }
 }
